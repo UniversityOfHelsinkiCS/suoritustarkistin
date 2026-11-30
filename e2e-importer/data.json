@@ -342,14 +342,6 @@
       }
     ]
   },
-  "acceptorsCourseUnits": {
-    "hy-CU-137765567-2020-08-01": [
-      {
-        "roleUrn": "urn:code:attainment-acceptor-type:approved-by",
-        "personId": "hy-hlo-45690824"
-      }
-    ]
-  },
   "attainments": [
     {
       "studentNumber": "015448314",

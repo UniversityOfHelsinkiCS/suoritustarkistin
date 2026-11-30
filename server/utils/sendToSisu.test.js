@@ -66,8 +66,7 @@ const model = () => ({
 })
 stubModule('../models/index', { entries: model(), extra_entries: model() })
 stubModule('../services/importer', {
-  getAcceptorPersons: async () => ({ 'cur-1': [] }),
-  getAcceptorPersonsByCourseUnit: async () => ({ 'cu-1': [] })
+  getAcceptorPersons: async () => ({ 'cur-1': [] })
 })
 
 const attainmentsToSisu = require('./sendToSisu')
@@ -77,14 +76,17 @@ let respond
 let server
 let connections
 let posts
+let bodies
 
 before(
   () =>
     new Promise((resolve) => {
       server = http.createServer((req, res) => {
-        req.on('data', () => {})
+        let body = ''
+        req.on('data', (chunk) => (body += chunk))
         req.on('end', () => {
           posts += 1
+          bodies.push(JSON.parse(body))
           respond(req, res)
         })
       })
@@ -100,6 +102,7 @@ beforeEach(() => {
   rows = [ENTRY]
   connections = new Set()
   posts = 0
+  bodies = []
   respond = (req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' })
     res.end('[]')
@@ -200,4 +203,14 @@ test('opens a fresh connection per request rather than pooling', async () => {
 
   assert.equal(posts, 2)
   assert.equal(connections.size, 2, 'each POST should use its own connection')
+})
+
+test('names the grader as the acceptor of an erilliskirjaus', async () => {
+  rows = [{ ...ENTRY, verifierPersonId: 'grader-1', studyRightId: 'sr-1' }]
+
+  await attainmentsToSisu('extra_entries', { ...request, body: { extraEntryIds: [ENTRY.id] } })
+
+  assert.deepEqual(bodies[0][0].acceptorPersons, [
+    { roleUrn: 'urn:code:attainment-acceptor-type:approved-by', personId: 'grader-1' }
+  ])
 })

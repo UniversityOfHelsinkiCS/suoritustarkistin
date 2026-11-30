@@ -95,15 +95,6 @@ async function getAcceptorPersons(courseUnitRealisationIds) {
   }
 }
 
-async function getAcceptorPersonsByCourseUnit(courseUnitIds) {
-  try {
-    const { data } = await api.post(`suotar/acceptors/course-unit`, courseUnitIds)
-    return data
-  } catch (e) {
-    handleImporterApiErrors(e)
-  }
-}
-
 async function resolveUser(formData) {
   try {
     const { data } = await api.post(`suotar/resolve_user/`, formData)
@@ -262,7 +253,6 @@ module.exports = {
   getStudyRight,
   getMultipleStudyRights,
   getStudentsWithStudyRight,
-  getAcceptorPersonsByCourseUnit,
   getCourseUnitIds,
   getAllCourseUnitEnrolments,
   activityPeriodCutoff,

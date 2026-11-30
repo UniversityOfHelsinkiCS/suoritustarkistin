@@ -6,7 +6,7 @@ const { sendSentryError } = require('@server/utils/sentry')
 const axios = require('axios')
 const moment = require('moment')
 const db = require('../models/index')
-const { getAcceptorPersons, getAcceptorPersonsByCourseUnit } = require('../services/importer')
+const { getAcceptorPersons } = require('../services/importer')
 const { httpAgent, httpsAgent } = require('../config/httpAgents')
 const { ALLOW_SEND_TO_SISU } = require('./common')
 
@@ -124,11 +124,12 @@ const entriesToRequestData = (entries, acceptors) =>
     }
   })
 
-const extraEntriesToRequestData = (extraEntries, acceptors) =>
+const extraEntriesToRequestData = (extraEntries) =>
   extraEntries.map((entry) => {
     const {
       id,
       personId,
+      verifierPersonId,
       completionLanguage,
       courseUnitId,
       gradeScaleId,
@@ -139,7 +140,7 @@ const extraEntriesToRequestData = (extraEntries, acceptors) =>
     } = entry
 
     return {
-      acceptorPersons: acceptors[courseUnitId],
+      acceptorPersons: [{ roleUrn: 'urn:code:attainment-acceptor-type:approved-by', personId: verifierPersonId }],
       attainmentDate: moment(completionDate).format('YYYY-MM-DD'),
       registrationDate: moment().format('YYYY-MM-DD'),
       state: 'ATTAINED',
@@ -203,14 +204,14 @@ const attainmentsToSisu = async (model, { user, body, acceptors: prefetchedAccep
 
   const id = rawData.map((entry) => entry.id)
 
+  // An erilliskirjaus is accepted by its grader, not by the course unit's responsible teachers
   const acceptors =
-    prefetchedAcceptors ??
-    (model === 'entries'
-      ? await getAcceptorPersons(rawData.map(({ courseUnitRealisationId }) => courseUnitRealisationId))
-      : await getAcceptorPersonsByCourseUnit(rawData.map(({ courseUnitId }) => courseUnitId)))
+    model === 'entries'
+      ? (prefetchedAcceptors ??
+        (await getAcceptorPersons(rawData.map(({ courseUnitRealisationId }) => courseUnitRealisationId))))
+      : undefined
 
-  const data =
-    model === 'entries' ? entriesToRequestData(rawData, acceptors) : extraEntriesToRequestData(rawData, acceptors)
+  const data = model === 'entries' ? entriesToRequestData(rawData, acceptors) : extraEntriesToRequestData(rawData)
 
   try {
     await send(URLS[model], data, id, user.uid)
@@ -236,7 +237,7 @@ const attainmentsToSisu = async (model, { user, body, acceptors: prefetchedAccep
       const payload =
         model === 'entries'
           ? entriesToRequestData(successEntries, acceptors)
-          : extraEntriesToRequestData(successEntries, acceptors)
+          : extraEntriesToRequestData(successEntries)
       await send(
         URLS[model],
         payload,

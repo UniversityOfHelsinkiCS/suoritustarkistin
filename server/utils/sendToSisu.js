@@ -144,7 +144,7 @@ const extraEntriesToRequestData = (extraEntries, acceptors) =>
       registrationDate: moment().format('YYYY-MM-DD'),
       state: 'ATTAINED',
       credits: parseFloat(rawEntry.credits.replace(',', '.')),
-      administrativeNote: 'Kurjen kautta tuotu erilliskirjaus',
+      administrativeNote: 'Suoritustarkistimen (Suotarin) kautta tuotu erilliskirjaus',
       attainmentLanguageUrn: `urn:code:language:${completionLanguage}`,
       studyFieldUrn: 'urn:code:study-field:okm-7',
       id,

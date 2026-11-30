@@ -286,22 +286,6 @@ describe('items that cannot be registered', () => {
     assert.equal((await db.entries.findAll()).length, 0)
   })
 
-  test('courseNotAllowed for Building AI, which is not settled yet', async () => {
-    const codes = ['TKT210281', 'AYTKT21028en']
-    await seedCourse()
-    // Seeded like any other course, so the block is what refuses them and not their absence.
-    for (const courseCode of codes) await seedCourse({ courseCode })
-    importer.respondByPath(fixtures())
-
-    const { results } = await run(codes.map((courseCode, i) => item({ requestItemId: `c${i}`, courseCode })))
-
-    assert.deepEqual(
-      results.map(({ code }) => code),
-      ['courseNotAllowed', 'courseNotAllowed']
-    )
-    for (const { error } of results) assert.match(error.message, /cannot be registered through this API yet/)
-  })
-
   test('personNotFound when Sisu has no such student number', async () => {
     await seedCourse()
     importer.respondByPath(fixtures({ persons: [] }))

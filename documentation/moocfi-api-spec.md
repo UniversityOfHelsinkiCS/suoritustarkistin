@@ -1032,5 +1032,3 @@ Content-Type: application/json
   }
 ]
 ```
-
-Elements of AI and Building AI are refused for now: they have their own registration paths in Suotar, and how they should behave through this API is not settled.

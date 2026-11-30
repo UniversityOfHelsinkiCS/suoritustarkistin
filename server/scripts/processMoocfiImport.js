@@ -185,7 +185,7 @@ const resolveItem = async (item, context) => {
   const attainmentDate = parseAttainmentDate(item.attainmentDate)
 
   const course = context.courseFor(item)
-  const notAllowed = courseNotAllowedReason(courseCode, course)
+  const notAllowed = courseNotAllowedReason(course)
   if (notAllowed) return reject(requestItemId, CODES.courseNotAllowed, notAllowed)
 
   const person = context.personFor(item)

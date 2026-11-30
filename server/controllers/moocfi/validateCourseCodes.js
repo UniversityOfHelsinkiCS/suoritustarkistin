@@ -27,7 +27,7 @@ const validateCourseCodes = batchHandler(async (items) => {
 
   return items.map(({ requestItemId, courseCode }) => {
     const course = coursesByCode.get(courseCode)
-    const notAllowed = courseNotAllowedReason(courseCode, course)
+    const notAllowed = courseNotAllowedReason(course)
 
     return notAllowed
       ? errorItem(requestItemId, CODES.courseNotAllowed, { message: notAllowed })

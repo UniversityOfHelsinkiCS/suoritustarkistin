@@ -80,20 +80,6 @@ describe('checking a course code', () => {
       }
     ])
   })
-
-  test('answers courseNotAllowed for Building AI, which is not settled yet', async () => {
-    const codes = ['TKT210281', 'AYTKT21028en']
-    // Seeded like any other course, so the block is what refuses them and not their absence.
-    for (const courseCode of codes) await seedCourse(courseCode)
-
-    const { body } = await validate(codes.map((courseCode, i) => ({ requestItemId: `c${i}`, courseCode })))
-
-    assert.deepEqual(
-      body.map(({ code }) => code),
-      ['courseNotAllowed', 'courseNotAllowed']
-    )
-    for (const { error } of body) assert.match(error.message, /cannot be registered through this API yet/)
-  })
 })
 
 describe('batching', () => {

@@ -5,30 +5,11 @@
  * calls valid has to be one the import accepts.
  */
 
-const {
-  NEW_BAI_INTERMEDIATE_CODE,
-  NEW_BAI_ADVANCED_CODE,
-  OLD_BAI_CODE,
-  OLD_BAI_INTERMEDIATE_CODE,
-  OLD_BAI_ADVANCED_CODE
-} = require('@shared/common')
-
-// TEMPORARY. Building AI has its own registration paths in the automated jobs, and how it
-// should behave through this API is not settled.
-const UNSETTLED_COURSE_CODES = new Set([
-  NEW_BAI_INTERMEDIATE_CODE,
-  NEW_BAI_ADVANCED_CODE,
-  OLD_BAI_CODE,
-  OLD_BAI_INTERMEDIATE_CODE,
-  OLD_BAI_ADVANCED_CODE
-])
-
 /**
  * The message courseNotAllowed carries, or undefined when the code may be registered.
  * `course` is Suotar's own course row, undefined when it does not carry the code.
  */
-const courseNotAllowedReason = (courseCode, course) => {
-  if (UNSETTLED_COURSE_CODES.has(courseCode)) return `${courseCode} cannot be registered through this API yet.`
+const courseNotAllowedReason = (course) => {
   if (!course) return 'Suotar does not carry this course code.'
   return undefined
 }

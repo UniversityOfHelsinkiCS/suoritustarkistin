@@ -5535,5 +5535,51 @@
         "numericCorrespondence": null
       }
     ]
+  },
+  "responsibles": {
+    "hy-hlo-e2e-grader": {
+      "person": {
+        "id": "hy-hlo-e2e-grader",
+        "employeeNumber": "9111111",
+        "eduPersonPrincipalName": "grader@helsinki.fi",
+        "firstNames": "Gunnar",
+        "lastName": "Grader",
+        "primaryEmail": "grader@helsinki-cypress-test.com"
+      },
+      "roles": ["urn:code:course-unit-realisation-responsibility-info-type:responsible-teacher"]
+    },
+    "hy-hlo-e2e-teacher": {
+      "person": {
+        "id": "hy-hlo-e2e-teacher",
+        "employeeNumber": "9222222",
+        "eduPersonPrincipalName": "tiina@helsinki.fi",
+        "firstNames": "Tiina",
+        "lastName": "Teacher",
+        "primaryEmail": "tiina@helsinki-cypress-test.com"
+      },
+      "roles": ["urn:code:course-unit-realisation-responsibility-info-type:teacher"]
+    },
+    "hy-hlo-e2e-office": {
+      "person": {
+        "id": "hy-hlo-e2e-office",
+        "employeeNumber": "9333333",
+        "eduPersonPrincipalName": "olli@helsinki.fi",
+        "firstNames": "Olli",
+        "lastName": "Office",
+        "primaryEmail": "olli@helsinki-cypress-test.com"
+      },
+      "roles": ["urn:code:course-unit-realisation-responsibility-info-type:administrative-person"]
+    },
+    "hy-hlo-e2e-external": {
+      "person": {
+        "id": "hy-hlo-e2e-external",
+        "employeeNumber": null,
+        "eduPersonPrincipalName": null,
+        "firstNames": "Erkki",
+        "lastName": "External",
+        "primaryEmail": null
+      },
+      "roles": ["urn:code:course-unit-realisation-responsibility-info-type:teacher"]
+    }
   }
 }

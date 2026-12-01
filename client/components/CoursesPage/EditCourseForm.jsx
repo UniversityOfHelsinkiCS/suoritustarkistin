@@ -1,35 +1,25 @@
+import GraderCandidates, {
+  candidateUsers,
+  graderOptions as toGraderOptions,
+  selectedGraderOptions,
+  selectGraderOptions,
+  useGraderCandidates
+} from '@client/components/CoursesPage/GraderCandidates'
 import Help from '@client/components/CoursesPage/Help'
 import { validityAdornment } from '@client/components/CoursesPage/NewCourseForm'
-import { editCourseAction, getResponsiblesAction, resetResponsibles } from '@client/utils/redux/coursesReducer'
+import { editCourseAction } from '@client/utils/redux/coursesReducer'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
 import { gradeScales } from '@shared/common'
 import { isValidCourse, isValidCourseCode, isValidCreditAmount, isValidLanguage } from '@shared/validators'
-import * as _ from 'lodash'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
-export default ({ course, close: closeModal }) => {
+export default ({ course, close }) => {
   const dispatch = useDispatch()
   const allGraders = useSelector((state) => state.graders.data)
-  const courseData = useSelector((state) => state.courses)
-  const [data, setData] = useState({ ...course, graders: course.graders.map((g) => g.id) })
-
-  useEffect(() => {
-    if (courseData.responsibles && !courseData.pending) {
-      const responsibleUids = Object.keys(courseData.responsibles)
-        .filter((r) => courseData.responsibles[r].person.eduPersonPrincipalName)
-        .map((r) => courseData.responsibles[r].person.eduPersonPrincipalName.split('@')[0])
-      const newGraders = allGraders.filter((g) => responsibleUids.includes(g.uid)).map(({ id }) => id)
-      const graders = _.uniq(data.graders.concat(newGraders))
-      setData({ ...data, graders })
-    }
-  }, [courseData])
-
-  const close = () => {
-    dispatch(resetResponsibles())
-    closeModal()
-  }
+  const [data, setData] = useState({ ...course, graders: course.graders.map((g) => g.id), newGraders: [] })
+  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(allGraders, setData)
 
   if (!allGraders) return null
 
@@ -39,11 +29,7 @@ export default ({ course, close: closeModal }) => {
     close()
   }
 
-  const graderOptions = _.sortBy(allGraders, 'name').map((grader) => ({
-    key: grader.id,
-    value: grader.id,
-    text: grader.name
-  }))
+  const graderOptions = toGraderOptions(allGraders, [...course.graders, ...candidateUsers(candidates)], data.newGraders)
 
   return (
     <Box component="form" sx={{ p: 1 }}>
@@ -101,8 +87,8 @@ export default ({ course, close: closeModal }) => {
           options={graderOptions}
           getOptionLabel={(option) => option.text}
           isOptionEqualToValue={(option, value) => option.value === value.value}
-          value={graderOptions.filter((o) => (data.graders || []).includes(o.value))}
-          onChange={(e, options) => setData({ ...data, graders: options.map((o) => o.value) })}
+          value={selectedGraderOptions(graderOptions, data)}
+          onChange={(e, options) => setData(selectGraderOptions(data, options))}
           renderOption={(props, option) => (
             <li {...props} key={option.key} data-cy={`grader-option-${option.text}`}>
               {option.text}
@@ -115,11 +101,18 @@ export default ({ course, close: closeModal }) => {
             data-cy="fetch-graders"
             variant="outlined"
             startIcon={<RefreshIcon />}
-            onClick={() => dispatch(getResponsiblesAction(course.courseCode))}
+            onClick={() => fetchCandidates(course.courseCode)}
           >
             Fetch course graders
           </Button>
         </Box>
+        <GraderCandidates
+          candidates={candidates}
+          error={error}
+          data={data}
+          setData={setData}
+          courseCode={fetchedCode}
+        />
         <FormControlLabel
           control={
             <Checkbox

@@ -4,6 +4,7 @@ const _ = require('lodash')
 const { isValidCourse } = require('@shared/validators')
 const db = require('../models/index')
 const { getResponsibles } = require('../services/importer')
+const { getGraderCandidates, areValidNewGraders, resolveNewGraders } = require('../utils/graderCandidates')
 
 const cleanCourses = (courses) =>
   courses.map((course) => ({
@@ -75,17 +76,20 @@ const addCourse = async (req, res) => {
   const transaction = await db.sequelize.transaction()
 
   try {
-    const course = req.body
-    const { graders } = course
+    const { graders, newGraders, ...course } = req.body
 
-    if (!isValidCourse(course)) {
+    if (!isValidCourse({ ...course, graders }) || !areValidNewGraders(newGraders)) {
       await transaction.rollback()
       return res.status(400).json({ error: 'Malformed course data.' })
     }
 
-    delete course.graders
     const newCourse = await db.courses.create(course, { transaction })
-    for (const graderId of graders) {
+    const newGraderIds = await resolveNewGraders(
+      newGraders,
+      { admin: req.user, courseCode: course.courseCode },
+      transaction
+    )
+    for (const graderId of _.uniq([...graders, ...newGraderIds])) {
       const user = await db.users.findOne({
         where: {
           id: graderId
@@ -131,15 +135,13 @@ const editCourse = async (req, res) => {
   let committed = false
 
   try {
-    const course = req.body
-    const { graders } = course
+    const { graders: graderIds, newGraders, ...course } = req.body
 
-    if (!isValidCourse(course)) {
+    if (!isValidCourse({ ...course, graders: graderIds }) || !areValidNewGraders(newGraders)) {
       await transaction.rollback()
       return res.status(400).json({ error: 'Malformed course data.' })
     }
 
-    delete course.graders
     const [rows, [updatedCourse]] = await db.courses.update(course, {
       returning: true,
       where: { id: req.params.id },
@@ -147,6 +149,12 @@ const editCourse = async (req, res) => {
     })
 
     if (rows) {
+      const newGraderIds = await resolveNewGraders(
+        newGraders,
+        { admin: req.user, courseCode: updatedCourse.courseCode },
+        transaction
+      )
+      const graders = _.uniq([...graderIds, ...newGraderIds])
       const usersCourses = await db.users_courses.findAll({
         where: {
           courseId: updatedCourse.id
@@ -254,7 +262,13 @@ const deleteCourse = async (req, res) => {
   }
 }
 
-const getCourseResponsibles = async (req, res) => res.send(await getResponsibles(req.params.courseCode))
+const getCourseResponsibles = async (req, res, next) => {
+  try {
+    res.send(await getGraderCandidates(await getResponsibles(req.params.courseCode)))
+  } catch (e) {
+    next(e)
+  }
+}
 
 module.exports = {
   getCourses,

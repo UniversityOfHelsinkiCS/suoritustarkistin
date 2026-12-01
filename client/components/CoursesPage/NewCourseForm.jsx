@@ -1,13 +1,19 @@
+import GraderCandidates, {
+  candidateUsers,
+  graderOptions as toGraderOptions,
+  selectedGraderOptions,
+  selectGraderOptions,
+  useGraderCandidates
+} from '@client/components/CoursesPage/GraderCandidates'
 import Help from '@client/components/CoursesPage/Help'
-import { addCourseAction, getResponsiblesAction, resetResponsibles } from '@client/utils/redux/coursesReducer'
+import { addCourseAction } from '@client/utils/redux/coursesReducer'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { Autocomplete, Box, Button, Checkbox, FormControlLabel, InputAdornment, Stack, TextField } from '@mui/material'
 import { gradeScales } from '@shared/common'
 import { isValidCourse, isValidCourseCode, isValidCreditAmount, isValidLanguage } from '@shared/validators'
-import * as _ from 'lodash'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
 export const validityAdornment = (valid) => ({
@@ -18,27 +24,11 @@ export const validityAdornment = (valid) => ({
   )
 })
 
-export default ({ close: closeModal }) => {
+export default ({ close }) => {
   const dispatch = useDispatch()
   const graders = useSelector((state) => state.graders.data)
-  const courseData = useSelector((state) => state.courses)
-  const [data, setData] = useState({ graders: [], useAsExtra: false })
-
-  useEffect(() => {
-    if (courseData.responsibles && !courseData.pending) {
-      const responsibleUids = Object.keys(courseData.responsibles)
-        .filter((r) => courseData.responsibles[r].person.eduPersonPrincipalName)
-        .map((r) => courseData.responsibles[r].person.eduPersonPrincipalName.split('@')[0])
-      const newGraders = graders.filter((g) => responsibleUids.includes(g.uid)).map(({ id }) => id)
-      const updatedGraders = _.uniq(data.graders.concat(newGraders))
-      setData({ ...data, graders: updatedGraders })
-    }
-  }, [courseData])
-
-  const close = () => {
-    dispatch(resetResponsibles())
-    closeModal()
-  }
+  const [data, setData] = useState({ graders: [], newGraders: [], useAsExtra: false })
+  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(graders, setData)
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -46,11 +36,7 @@ export default ({ close: closeModal }) => {
     close()
   }
 
-  const graderOptions = _.sortBy(graders, 'name').map((grader) => ({
-    key: grader.id,
-    value: grader.id,
-    text: grader.name
-  }))
+  const graderOptions = toGraderOptions(graders, candidateUsers(candidates), data.newGraders)
 
   return (
     <Box component="form" sx={{ p: 1 }}>
@@ -111,8 +97,8 @@ export default ({ close: closeModal }) => {
           options={graderOptions}
           getOptionLabel={(option) => option.text}
           isOptionEqualToValue={(option, value) => option.value === value.value}
-          value={graderOptions.filter((o) => (data.graders || []).includes(o.value))}
-          onChange={(e, options) => setData({ ...data, graders: options.map((o) => o.value) })}
+          value={selectedGraderOptions(graderOptions, data)}
+          onChange={(e, options) => setData(selectGraderOptions(data, options))}
           renderOption={(props, option) => (
             <li {...props} key={option.key} data-cy={`grader-option-${option.text}`}>
               {option.text}
@@ -126,11 +112,18 @@ export default ({ close: closeModal }) => {
             variant="outlined"
             startIcon={<RefreshIcon />}
             disabled={!isValidCourseCode(data.courseCode)}
-            onClick={() => dispatch(getResponsiblesAction(data.courseCode))}
+            onClick={() => fetchCandidates(data.courseCode)}
           >
             Fetch course graders
           </Button>
         </Box>
+        <GraderCandidates
+          candidates={candidates}
+          error={error}
+          data={data}
+          setData={setData}
+          courseCode={fetchedCode}
+        />
         <FormControlLabel
           control={
             <Checkbox

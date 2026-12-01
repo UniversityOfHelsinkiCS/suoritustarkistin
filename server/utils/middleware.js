@@ -1,9 +1,18 @@
 const logger = require('@server/utils/logger')
 const Sentry = require('@sentry/node')
+const { canReport } = require('@shared/common')
 const { inProduction } = require('./common')
 const db = require('../models/index')
 const sendNewUserEmail = require('./sendNewUserEmail')
 const { sendSentryError } = require('./sentry')
+
+// Graders added from Sisu exist before their first login, so findOrCreate never sees them as
+// new. The conditional update lets only one of the first page load's parallel requests claim it.
+const isFirstLoginWithoutRoles = async (user) => {
+  if (user.lastLogin || canReport(user)) return false
+  const [claimed] = await db.users.update({ lastLogin: new Date() }, { where: { id: user.id, lastLogin: null } })
+  return claimed === 1
+}
 
 const parseUser = async (req, res, next) => {
   if (req.headers.employeenumber) {
@@ -21,7 +30,7 @@ const parseUser = async (req, res, next) => {
           lastLogin: new Date()
         }
       })
-      if (created) {
+      if (created || (await isFirstLoginWithoutRoles(user))) {
         logger.info(`New user: ${user.name}, ${user.email}`)
         sendNewUserEmail(user)
       }

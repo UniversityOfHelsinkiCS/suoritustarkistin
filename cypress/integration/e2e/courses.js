@@ -58,4 +58,55 @@ describe('Creating and assigning courses work', function () {
 
     cy.logout()
   })
+
+  it('Admin can add responsible persons from Sisu as graders without access', () => {
+    const candidate = (name) => cy.get(`[data-cy="grader-candidate-${name}"]`)
+
+    cy.login('admin').visit('')
+    cy.toggleAdminMode()
+    cy.get('[data-cy=nav-courses]').click()
+    cy.get('[data-cy=add-course-button]').click()
+    cy.get('[data-cy=add-course-name] input').type('Responsible persons')
+    cy.get('[data-cy=add-course-code] input').type('TKT20043')
+    cy.get('[data-cy=add-course-language] input').type('fi')
+    cy.get('[data-cy=add-course-credits] input').type('5,0')
+    cy.get('[data-cy=fetch-graders]').click()
+
+    // Existing graders are preselected
+    candidate('Gunnar Grader').contains('td', /^Grader$/)
+    candidate('Gunnar Grader').find('[data-cy=remove-grader]').should('exist')
+    cy.get('[data-cy=add-course-grader]').should('contain', 'grader')
+
+    candidate('Olli Office').should('contain', 'administrative-person').find('[data-cy=add-grader]').should('exist')
+    candidate('Erkki External').should('contain', 'None').find('[data-cy=add-grader]').should('be.disabled')
+    candidate('Tiina Teacher').should('contain', 'None').find('[data-cy=add-grader]').click()
+    cy.get('[data-cy=add-course-grader]').should('contain', 'Tiina Teacher')
+    candidate('Tiina Teacher').find('[data-cy=remove-grader]').should('exist')
+    cy.get('[data-cy=add-course-confirm]').click()
+
+    cy.contains('tr', 'TKT20043').should('contain', 'Tiina Teacher').and('not.contain', 'Olli Office')
+
+    // Editing the picker must not drop graders without the grader role
+    cy.get('[data-cy=TKT20043-edit-button]').click()
+    cy.get('[data-cy=edit-course-grader]').should('contain', 'Tiina Teacher')
+    cy.get('[data-cy=edit-course-grader] .MuiChip-root')
+      .contains(/^grader$/)
+      .parent()
+      .find('.MuiChip-deleteIcon')
+      .click()
+    cy.get('[data-cy=edit-course-confirm]').click()
+
+    cy.contains('tr', 'TKT20043').should('contain', 'Tiina Teacher')
+
+    // Closing with Esc must not leak the fetched list into another course
+    cy.get('[data-cy=TKT20043-edit-button]').click()
+    cy.get('[data-cy=fetch-graders]').click()
+    cy.get('[data-cy=grader-candidates]').should('exist')
+    cy.get('body').type('{esc}')
+    cy.get('[data-cy=TKT10003-edit-button]').click()
+    cy.get('[data-cy=edit-course-grader]').should('exist').and('not.contain', 'Tiina Teacher')
+    cy.get('[data-cy=grader-candidates]').should('not.exist')
+    cy.get('body').type('{esc}')
+    cy.logout()
+  })
 })

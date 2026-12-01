@@ -64,7 +64,7 @@ export default ({ columns, rows, rowKey, rowProps, primarySort = [], defaultSort
     )
 
   return (
-    <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}>
+    <TableContainer component={Paper} variant="outlined" sx={{ mt: 2, overflowX: 'clip' }}>
       <Table data-cy={dataCy} size="small" sx={{ tableLayout: 'fixed', wordWrap: 'anywhere', ...celledBorders }}>
         <TableHead>
           <TableRow>

@@ -14,6 +14,7 @@ const columns = [
   {
     key: 'useAsExtra',
     header: 'Extra completions',
+    adminOnly: true,
     width: '8%',
     align: 'center',
     sortable: true,
@@ -22,6 +23,7 @@ const columns = [
   {
     key: 'isKopa',
     header: 'KOPA',
+    adminOnly: true,
     width: '6%',
     align: 'center',
     sortable: true,
@@ -30,6 +32,7 @@ const columns = [
   {
     key: 'isNewMooc',
     header: 'New Mooc Course',
+    adminOnly: true,
     width: '8%',
     align: 'center',
     sortable: true,
@@ -46,10 +49,11 @@ const columns = [
 
 export default () => {
   const courses = useSelector((state) => state.courses.data)
+  const isAdmin = useSelector((state) => state.user.data.isAdmin)
 
   return (
     <DataTable
-      columns={columns}
+      columns={isAdmin ? columns : columns.filter(({ adminOnly }) => !adminOnly)}
       rows={courses}
       rowKey={(course) => course.id}
       defaultSort={[{ key: 'name', direction: 'asc' }]}

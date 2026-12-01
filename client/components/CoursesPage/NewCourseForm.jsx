@@ -131,29 +131,30 @@ export default ({ close }) => {
           setData={setData}
           courseCode={fetchedCode}
         />
-        <FormControlLabel
-          control={
-            <Checkbox
-              data-cy="check-is-kopa-course"
-              checked={Boolean(data.isKopa)}
-              disabled={!isAdmin}
-              onChange={(e) =>
-                setData({
-                  ...data,
-                  isKopa: e.target.checked,
-                  // The range only means something on a KOPA course
-                  ...(e.target.checked ? {} : { minCredits: null, maxCredits: null })
-                })
-              }
-            />
-          }
-          label={
-            <>
-              KOPA course
-              <Help text="All KOPA users can report this course, also as erilliskirjaus, and choose any of its graders" />
-            </>
-          }
-        />
+        {isAdmin ? (
+          <FormControlLabel
+            control={
+              <Checkbox
+                data-cy="check-is-kopa-course"
+                checked={Boolean(data.isKopa)}
+                onChange={(e) =>
+                  setData({
+                    ...data,
+                    isKopa: e.target.checked,
+                    // The range only means something on a KOPA course
+                    ...(e.target.checked ? {} : { minCredits: null, maxCredits: null })
+                  })
+                }
+              />
+            }
+            label={
+              <>
+                KOPA course
+                <Help text="All KOPA users can report this course, also as erilliskirjaus, and choose any of its graders" />
+              </>
+            }
+          />
+        ) : null}
         {data.isKopa ? (
           <Stack direction="row" spacing={2}>
             <TextField
@@ -176,35 +177,37 @@ export default ({ close }) => {
             />
           </Stack>
         ) : null}
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={Boolean(data.useAsExtra)}
-              onChange={(e) => setData({ ...data, useAsExtra: e.target.checked })}
-            />
-          }
-          label={
-            <>
-              Use as erilliskirjaus
-              <Help text='Select this only if course is used as "erilliskirjaus" together with bachelors thesis' />
-            </>
-          }
-        />
         {isAdmin ? (
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={Boolean(data.isNewMooc)}
-                onChange={(e) => setData({ ...data, isNewMooc: e.target.checked })}
-              />
-            }
-            label={
-              <>
-                Use new mooc platform
-                <Help text="Select if course is a mooc course running on courses.mooc.fi" />
-              </>
-            }
-          />
+          <>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={Boolean(data.useAsExtra)}
+                  onChange={(e) => setData({ ...data, useAsExtra: e.target.checked })}
+                />
+              }
+              label={
+                <>
+                  Use as erilliskirjaus
+                  <Help text='Select this only if course is used as "erilliskirjaus" together with bachelors thesis' />
+                </>
+              }
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={Boolean(data.isNewMooc)}
+                  onChange={(e) => setData({ ...data, isNewMooc: e.target.checked })}
+                />
+              }
+              label={
+                <>
+                  Use new mooc platform
+                  <Help text="Select if course is a mooc course running on courses.mooc.fi" />
+                </>
+              }
+            />
+          </>
         ) : null}
         <Stack direction="row" spacing={2}>
           <Button variant="contained" color="error" onClick={() => close()}>

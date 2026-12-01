@@ -130,11 +130,13 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=nav-courses]').click()
     row('TKT10005').should('exist')
     row('TKT10003').should('not.exist')
+    cy.contains('th', 'New Mooc Course').should('not.exist')
 
     row('TKT10005').find('[data-cy=delete-course-button]').should('be.disabled')
     cy.get('[data-cy=TKT10005-edit-button]').click()
     cy.get('[data-cy=edit-course-code] input').should('be.disabled')
-    cy.get('[data-cy=check-is-kopa-course] input').should('be.checked').and('be.disabled')
+    cy.get('[data-cy=check-is-kopa-course]').should('not.exist')
+    cy.contains('Use as erilliskirjaus').should('not.exist')
     cy.contains('Use new mooc platform').should('not.exist')
     cy.get('body').type('{esc}')
 
@@ -143,7 +145,7 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-code] input').type('TKT20044')
     cy.get('[data-cy=add-course-language] input').type('fi')
     cy.get('[data-cy=add-course-credits] input').type('5,0')
-    cy.get('[data-cy=check-is-kopa-course] input').should('be.checked').and('be.disabled')
+    cy.get('[data-cy=course-min-credits]').should('exist')
 
     // No grader list to pick from before fetching
     cy.get('[data-cy=add-course-grader] input').click()

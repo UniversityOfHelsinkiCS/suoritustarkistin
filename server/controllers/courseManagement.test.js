@@ -108,25 +108,32 @@ describe('a KOPA user', () => {
     assert.equal((await as(kopa, 'GET', '/api/users/graders')).status, 401)
   })
 
-  test('creates KOPA courses only, without the mooc.fi switch', async () => {
+  test('creates KOPA courses only, without the erilliskirjaus and mooc.fi switches', async () => {
     responsiblesOf('TKT90003', grader)
     const { status, body } = await as(kopa, 'POST', '/api/courses', {
-      ...course('TKT90003', { isKopa: false, isNewMooc: true }),
+      ...course('TKT90003', { isKopa: false, useAsExtra: true, isNewMooc: true }),
       graders: [grader.id]
     })
 
     assert.equal(status, 200)
     assert.equal(body[0].isKopa, true)
+    assert.notEqual(body[0].useAsExtra, true)
     assert.notEqual(body[0].isNewMooc, true)
     assert.deepEqual(graderUids(body), ['grader'])
   })
 
-  test('edits a KOPA course but cannot make it non-KOPA or touch the mooc.fi switch', async () => {
-    const { status, body } = await edit(kopa, kopaCourse, { name: 'Renamed', isKopa: false, isNewMooc: false })
+  test('edits a KOPA course but cannot make it non-KOPA or touch the erilliskirjaus and mooc.fi switches', async () => {
+    const { status, body } = await edit(kopa, kopaCourse, {
+      name: 'Renamed',
+      isKopa: false,
+      useAsExtra: true,
+      isNewMooc: false
+    })
 
     assert.equal(status, 200)
     assert.equal(body[0].name, 'Renamed')
     assert.equal(body[0].isKopa, true)
+    assert.notEqual(body[0].useAsExtra, true)
     assert.equal(body[0].isNewMooc, true)
   })
 

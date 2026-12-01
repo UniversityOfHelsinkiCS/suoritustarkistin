@@ -50,8 +50,9 @@ const withEntryLocks = async (courses) => {
   return cleanCourses(courses).map((course) => ({ ...course, hasEntries: locked.has(course.id) }))
 }
 
-// KOPA users keep their courses KOPA and leave the mooc.fi switch to admins
-const allowedFields = (user, course) => (user.isAdmin ? course : { ..._.omit(course, 'isNewMooc'), isKopa: true })
+// KOPA users keep their courses KOPA and leave the erilliskirjaus and mooc.fi switches to admins
+const allowedFields = (user, course) =>
+  user.isAdmin ? course : { ..._.omit(course, ['useAsExtra', 'isNewMooc']), isKopa: true }
 
 const RESPONSIBLES_ONLY = 'KOPA users can add only the responsible persons of the course in Sisu as graders'
 

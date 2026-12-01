@@ -147,7 +147,7 @@ export default () => {
             Automated reports
           </NavButton>
         ) : null}
-        {user.adminMode ? (
+        {user.adminMode || user.isKopa ? (
           <NavButton name="courses" to="/courses" dataCy="nav-courses">
             Edit courses
           </NavButton>

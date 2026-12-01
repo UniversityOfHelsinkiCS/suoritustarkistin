@@ -31,6 +31,15 @@ export const possibleUsers = [
     sn: testUsers[2].uid
   },
   {
+    uid: testUsers[3].uid,
+    employeeNumber: testUsers[3].employeeId,
+    givenName: testUsers[3].name,
+    mail: testUsers[3].email,
+    schacDateOfBirth: undefined,
+    hypersonuniqueid: undefined,
+    sn: testUsers[3].uid
+  },
+  {
     uid: 'non-employee',
     employeeNumber: undefined
   }

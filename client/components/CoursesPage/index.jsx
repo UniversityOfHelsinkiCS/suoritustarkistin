@@ -6,15 +6,16 @@ import { getAllCoursesAction } from '@client/utils/redux/coursesReducer'
 import { getAllGradersAction } from '@client/utils/redux/gradersReducer'
 import { Button } from '@mui/material'
 import { useEffect } from 'react'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 
 export default () => {
   const dispatch = useDispatch()
+  const isAdmin = useSelector((state) => state.user.data.isAdmin)
 
   useEffect(() => {
     dispatch(getAllCoursesAction())
-    dispatch(getAllGradersAction())
-  }, [dispatch])
+    if (isAdmin) dispatch(getAllGradersAction())
+  }, [dispatch, isAdmin])
 
   return (
     <>

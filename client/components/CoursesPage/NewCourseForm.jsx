@@ -16,6 +16,8 @@ import { isValidCourse, isValidCourseCode, isValidCreditAmount, isValidLanguage 
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
+export const RESPONSIBLES_ONLY = 'Add graders from the responsible persons fetched from Sisu'
+
 export const validityAdornment = (valid) => ({
   endAdornment: (
     <InputAdornment position="end">
@@ -27,8 +29,10 @@ export const validityAdornment = (valid) => ({
 export default ({ close }) => {
   const dispatch = useDispatch()
   const graders = useSelector((state) => state.graders.data)
-  const [data, setData] = useState({ graders: [], newGraders: [], useAsExtra: false })
-  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(graders, setData)
+  const isAdmin = useSelector((state) => state.user.data.isAdmin)
+  // KOPA users create KOPA courses only
+  const [data, setData] = useState({ graders: [], newGraders: [], useAsExtra: false, isKopa: !isAdmin })
+  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(setData)
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -36,7 +40,8 @@ export default ({ close }) => {
     close()
   }
 
-  const graderOptions = toGraderOptions(graders, candidateUsers(candidates), data.newGraders)
+  // KOPA users add graders only from the fetched responsible persons
+  const graderOptions = toGraderOptions(isAdmin ? graders : [], candidateUsers(candidates), data.newGraders)
 
   return (
     <Box component="form" sx={{ p: 1 }}>
@@ -104,7 +109,9 @@ export default ({ close }) => {
               {option.text}
             </li>
           )}
-          renderInput={(params) => <TextField {...params} label="Grader" />}
+          renderInput={(params) => (
+            <TextField {...params} label="Grader" helperText={isAdmin ? undefined : RESPONSIBLES_ONLY} />
+          )}
         />
         <Box>
           <Button
@@ -129,6 +136,7 @@ export default ({ close }) => {
             <Checkbox
               data-cy="check-is-kopa-course"
               checked={Boolean(data.isKopa)}
+              disabled={!isAdmin}
               onChange={(e) =>
                 setData({
                   ...data,
@@ -182,20 +190,22 @@ export default ({ close }) => {
             </>
           }
         />
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={Boolean(data.isNewMooc)}
-              onChange={(e) => setData({ ...data, isNewMooc: e.target.checked })}
-            />
-          }
-          label={
-            <>
-              Use new mooc platform
-              <Help text="Select if course is a mooc course running on courses.mooc.fi" />
-            </>
-          }
-        />
+        {isAdmin ? (
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={Boolean(data.isNewMooc)}
+                onChange={(e) => setData({ ...data, isNewMooc: e.target.checked })}
+              />
+            }
+            label={
+              <>
+                Use new mooc platform
+                <Help text="Select if course is a mooc course running on courses.mooc.fi" />
+              </>
+            }
+          />
+        ) : null}
         <Stack direction="row" spacing={2}>
           <Button variant="contained" color="error" onClick={() => close()}>
             Cancel

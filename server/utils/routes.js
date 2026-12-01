@@ -6,7 +6,6 @@ const {
   getUsersCourses,
   addCourse,
   editCourse,
-  confirmDeletion,
   deleteCourse,
   getCourseResponsibles
 } = require('@server/controllers/courseController')
@@ -44,7 +43,16 @@ const { addJob, getJobs, editJob, runJob, deleteJob } = require('@server/control
 const { login, logout } = require('@server/controllers/loginController')
 const { getApiKeys, addApiKey, revokeApiKey } = require('@server/controllers/apiKeyController')
 
-const { checkAdmin, checkIdMatch, deleteSingleEntry, checkGrader, checkToken, deleteBatch } = require('./permissions')
+const {
+  checkAdmin,
+  checkAdminOrKopa,
+  manageCourse,
+  checkIdMatch,
+  deleteSingleEntry,
+  checkGrader,
+  checkToken,
+  deleteBatch
+} = require('./permissions')
 const { inProduction } = require('./common')
 const { paginateMiddleware, useFilters } = require('./middleware')
 const { sendSentryError } = require('./sentry')
@@ -109,12 +117,11 @@ router.get('/status', (_req, res) => res.send({ inMaintenance: !!process.env.IN_
 const graderOrAdminRouter = Router()
 graderOrAdminRouter.use(checkGrader) // this allows both graders and admins to access paths in this route
 
-graderOrAdminRouter.get('/courses', checkAdmin, getCourses)
-graderOrAdminRouter.post('/courses', checkAdmin, addCourse)
-graderOrAdminRouter.put('/courses/:id', checkAdmin, editCourse)
-graderOrAdminRouter.get('/courses/:id/confirm_deletion', checkAdmin, confirmDeletion)
-graderOrAdminRouter.delete('/courses/:id', checkAdmin, deleteCourse)
-graderOrAdminRouter.get('/courses/:courseCode/responsibles', checkAdmin, getCourseResponsibles)
+graderOrAdminRouter.get('/courses', checkAdminOrKopa, getCourses)
+graderOrAdminRouter.post('/courses', checkAdminOrKopa, addCourse)
+graderOrAdminRouter.put('/courses/:id', manageCourse, editCourse)
+graderOrAdminRouter.delete('/courses/:id', manageCourse, deleteCourse)
+graderOrAdminRouter.get('/courses/:courseCode/responsibles', checkAdminOrKopa, getCourseResponsibles)
 
 graderOrAdminRouter.get('/users', checkAdmin, getUsers)
 graderOrAdminRouter.get('/users/graders', checkAdmin, getGraders)

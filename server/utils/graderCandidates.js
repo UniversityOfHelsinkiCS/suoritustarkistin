@@ -70,7 +70,7 @@ const areValidNewGraders = (newGraders) =>
         isOptionalString(grader.email)
     ))
 
-const resolveNewGraders = async (newGraders = [], { admin, courseCode }, transaction) => {
+const resolveNewGraders = async (newGraders = [], { addedBy, courseCode }, transaction) => {
   const users = await usersMatching(newGraders, transaction)
   const ids = []
   for (const { employeeId, uid, name, email } of newGraders) {
@@ -81,11 +81,32 @@ const resolveNewGraders = async (newGraders = [], { admin, courseCode }, transac
         { transaction }
       )
       users.push(user)
-      logger.info({ message: 'Created user without roles as course grader', name, courseCode, admin: admin.name })
+      logger.info({ message: 'Created user without roles as course grader', name, courseCode, addedBy: addedBy.name })
     }
     ids.push(user.id)
   }
   return ids
 }
 
-module.exports = { peopleOf, toGraderCandidates, getGraderCandidates, areValidNewGraders, resolveNewGraders }
+/**
+ * The new graders as Sisu has them, matched by employee number alone so a request cannot pair
+ * one person's number with another's username. Null if anyone is not a responsible person.
+ * `userIds` must be unique.
+ */
+const responsiblesAmong = async (responsibles, userIds, newGraders, transaction) => {
+  const people = peopleOf(responsibles)
+  const users = await db.users.findAll({ where: { id: userIds }, raw: true, transaction })
+  if (users.length !== userIds.length || !users.every((user) => findUser(people, user))) return null
+  const records = newGraders.map(({ employeeId }) => people.find((person) => person.employeeId === employeeId))
+  if (!records.every(Boolean)) return null
+  return records.map(({ employeeId, uid, name, email }) => ({ employeeId, uid, name, email }))
+}
+
+module.exports = {
+  peopleOf,
+  toGraderCandidates,
+  getGraderCandidates,
+  areValidNewGraders,
+  resolveNewGraders,
+  responsiblesAmong
+}

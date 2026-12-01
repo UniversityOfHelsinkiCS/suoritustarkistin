@@ -109,4 +109,56 @@ describe('Creating and assigning courses work', function () {
     cy.get('body').type('{esc}')
     cy.logout()
   })
+
+  it('KOPA user manages KOPA courses, adding graders only from Sisu', () => {
+    const row = (courseCode) => cy.contains('tr', courseCode)
+
+    cy.login('grader').visit('')
+    cy.get('[data-cy=nav-courses]').should('not.exist')
+    cy.logout()
+
+    // TKT10005 has seeded completions
+    cy.login('admin').visit('')
+    cy.toggleAdminMode()
+    cy.get('[data-cy=nav-courses]').click()
+    cy.get('[data-cy=TKT10005-edit-button]').click()
+    cy.get('[data-cy=check-is-kopa-course]').click()
+    cy.get('[data-cy=edit-course-confirm]').click()
+    cy.logout()
+
+    cy.login('kopa').visit('')
+    cy.get('[data-cy=nav-courses]').click()
+    row('TKT10005').should('exist')
+    row('TKT10003').should('not.exist')
+
+    row('TKT10005').find('[data-cy=delete-course-button]').should('be.disabled')
+    cy.get('[data-cy=TKT10005-edit-button]').click()
+    cy.get('[data-cy=edit-course-code] input').should('be.disabled')
+    cy.get('[data-cy=check-is-kopa-course] input').should('be.checked').and('be.disabled')
+    cy.contains('Use new mooc platform').should('not.exist')
+    cy.get('body').type('{esc}')
+
+    cy.get('[data-cy=add-course-button]').click()
+    cy.get('[data-cy=add-course-name] input').type('KOPA-kurssi')
+    cy.get('[data-cy=add-course-code] input').type('TKT20044')
+    cy.get('[data-cy=add-course-language] input').type('fi')
+    cy.get('[data-cy=add-course-credits] input').type('5,0')
+    cy.get('[data-cy=check-is-kopa-course] input').should('be.checked').and('be.disabled')
+
+    // No grader list to pick from before fetching
+    cy.get('[data-cy=add-course-grader] input').click()
+    cy.contains('No options')
+    cy.get('[data-cy=add-course-name] input').click()
+
+    cy.get('[data-cy=fetch-graders]').click()
+    cy.get('[data-cy="grader-candidate-Gunnar Grader"]').find('[data-cy=remove-grader]').should('exist')
+    cy.get('[data-cy="grader-candidate-Tiina Teacher"]').find('[data-cy=add-grader]').click()
+    cy.get('[data-cy=add-course-confirm]').click()
+
+    row('TKT20044').should('contain', 'grader').and('contain', 'Tiina Teacher')
+    row('TKT20044').find('[data-cy=delete-course-button]').click()
+    cy.get('[data-cy=confirm-course-deletion-button]').click()
+    row('TKT20044').should('not.exist')
+    cy.logout()
+  })
 })

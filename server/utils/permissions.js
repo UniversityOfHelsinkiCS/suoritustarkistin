@@ -25,6 +25,23 @@ const checkGrader = (req, res, next) =>
 const checkAdmin = (req, res, next) =>
   permissionClass(req, res, next, (req) => req.user && req.user.isAdmin, 'Unauthorized access')
 
+const checkAdminOrKopa = (req, res, next) =>
+  permissionClass(req, res, next, (req) => req.user && (req.user.isAdmin || req.user.isKopa), 'Unauthorized access')
+
+// KOPA users manage KOPA courses only
+const manageCourse = (req, res, next) =>
+  permissionClass(
+    req,
+    res,
+    next,
+    async (req) => {
+      if (req.user.isAdmin) return true
+      if (!req.user.isKopa) return false
+      return Boolean(await db.courses.findOne({ where: { id: req.params.id, isKopa: true }, attributes: ['id'] }))
+    },
+    'Unauthorized access'
+  )
+
 const checkToken = (req, res, next) => {
   const { SUOTAR_TOKEN } = process.env
   const { query, headers } = req
@@ -147,6 +164,8 @@ module.exports = {
   canReportAsGrader,
   checkGrader,
   checkAdmin,
+  checkAdminOrKopa,
+  manageCourse,
   checkToken,
   checkMoocfiToken,
   checkIdMatch,

@@ -4,7 +4,12 @@ const _ = require('lodash')
 const { isValidCourse } = require('@shared/validators')
 const db = require('../models/index')
 const { getResponsibles } = require('../services/importer')
-const { getGraderCandidates, areValidNewGraders, resolveNewGraders } = require('../utils/graderCandidates')
+const {
+  getGraderCandidates,
+  areValidNewGraders,
+  resolveNewGraders,
+  responsiblesAmong
+} = require('../utils/graderCandidates')
 
 const cleanCourses = (courses) =>
   courses.map((course) => ({
@@ -22,9 +27,44 @@ const cleanCourses = (courses) =>
     maxCredits: course.maxCredits
   }))
 
+const ENTRIES_LOCK = 'completions have been reported on the course'
+
+const coursesWithEntries = async (courseIds, transaction) =>
+  new Set(
+    (
+      await db.raw_entries.findAll({
+        where: { courseId: courseIds },
+        attributes: ['courseId'],
+        group: ['courseId'],
+        raw: true,
+        transaction
+      })
+    ).map(({ courseId }) => courseId)
+  )
+
+const hasEntries = async (courseId, transaction) => (await coursesWithEntries([courseId], transaction)).size > 0
+
+// Raw entries lock the course code and deletion
+const withEntryLocks = async (courses) => {
+  const locked = await coursesWithEntries(courses.map(({ id }) => id))
+  return cleanCourses(courses).map((course) => ({ ...course, hasEntries: locked.has(course.id) }))
+}
+
+// KOPA users keep their courses KOPA and leave the mooc.fi switch to admins
+const allowedFields = (user, course) => (user.isAdmin ? course : { ..._.omit(course, 'isNewMooc'), isKopa: true })
+
+const RESPONSIBLES_ONLY = 'KOPA users can add only the responsible persons of the course in Sisu as graders'
+
+// KOPA users add graders only from the responsible persons of the course in Sisu. Null if they try otherwise.
+const checkNewGraders = async (user, courseCode, addedIds, newGraders = [], transaction) => {
+  if (user.isAdmin || (!addedIds.length && !newGraders.length)) return newGraders
+  return responsiblesAmong(await getResponsibles(courseCode), _.uniq(addedIds), newGraders, transaction)
+}
+
 const getCourses = async (req, res) => {
   try {
     const courses = await db.courses.findAll({
+      where: req.user.isAdmin ? {} : { isKopa: true },
       include: [
         {
           model: db.users,
@@ -38,7 +78,7 @@ const getCourses = async (req, res) => {
         }
       ]
     })
-    res.status(200).json(cleanCourses(courses))
+    res.status(200).json(await withEntryLocks(courses))
   } catch (e) {
     logger.error(e.message)
     res.status(500).json({ error: 'server went BOOM!' })
@@ -76,17 +116,23 @@ const addCourse = async (req, res) => {
   const transaction = await db.sequelize.transaction()
 
   try {
-    const { graders, newGraders, ...course } = req.body
+    const { graders, newGraders, ...fields } = req.body
+    const course = allowedFields(req.user, fields)
 
     if (!isValidCourse({ ...course, graders }) || !areValidNewGraders(newGraders)) {
       await transaction.rollback()
       return res.status(400).json({ error: 'Malformed course data.' })
     }
+    const checkedNewGraders = await checkNewGraders(req.user, course.courseCode, graders, newGraders, transaction)
+    if (!checkedNewGraders) {
+      await transaction.rollback()
+      return res.status(403).json({ error: RESPONSIBLES_ONLY })
+    }
 
     const newCourse = await db.courses.create(course, { transaction })
     const newGraderIds = await resolveNewGraders(
-      newGraders,
-      { admin: req.user, courseCode: course.courseCode },
+      checkedNewGraders,
+      { addedBy: req.user, courseCode: course.courseCode },
       transaction
     )
     for (const graderId of _.uniq([...graders, ...newGraderIds])) {
@@ -118,7 +164,7 @@ const addCourse = async (req, res) => {
     })
 
     await transaction.commit()
-    return res.status(200).json(cleanCourses([newCourseWithGraders]))
+    return res.status(200).json([{ ...cleanCourses([newCourseWithGraders])[0], hasEntries: false }])
   } catch (e) {
     await transaction.rollback()
     if (e.message === 'Validation error') {
@@ -135,85 +181,95 @@ const editCourse = async (req, res) => {
   let committed = false
 
   try {
-    const { graders: graderIds, newGraders, ...course } = req.body
+    const { graders: graderIds, newGraders, ...fields } = req.body
+    const course = allowedFields(req.user, fields)
 
     if (!isValidCourse({ ...course, graders: graderIds }) || !areValidNewGraders(newGraders)) {
       await transaction.rollback()
       return res.status(400).json({ error: 'Malformed course data.' })
     }
 
-    const [rows, [updatedCourse]] = await db.courses.update(course, {
+    const existing = await db.courses.findByPk(req.params.id, { transaction })
+    if (!existing) {
+      await transaction.rollback()
+      return res.status(400).json({ error: 'id not found.' })
+    }
+    if (course.courseCode !== existing.courseCode && (await hasEntries(existing.id, transaction))) {
+      await transaction.rollback()
+      return res.status(400).json({ error: `The course code cannot be changed, ${ENTRIES_LOCK}` })
+    }
+
+    const usersCourses = await db.users_courses.findAll({ where: { courseId: existing.id }, transaction })
+    // A new course code needs the responsibles of that course
+    const keptIds = course.courseCode === existing.courseCode ? usersCourses.map((uc) => uc.userId) : []
+    const addedIds = _.difference(graderIds, keptIds)
+    const checkedNewGraders = await checkNewGraders(req.user, course.courseCode, addedIds, newGraders, transaction)
+    if (!checkedNewGraders) {
+      await transaction.rollback()
+      return res.status(403).json({ error: RESPONSIBLES_ONLY })
+    }
+
+    const [, [updatedCourse]] = await db.courses.update(course, {
       returning: true,
-      where: { id: req.params.id },
+      where: { id: existing.id },
       transaction
     })
 
-    if (rows) {
-      const newGraderIds = await resolveNewGraders(
-        newGraders,
-        { admin: req.user, courseCode: updatedCourse.courseCode },
-        transaction
-      )
-      const graders = _.uniq([...graderIds, ...newGraderIds])
-      const usersCourses = await db.users_courses.findAll({
+    const newGraderIds = await resolveNewGraders(
+      checkedNewGraders,
+      { addedBy: req.user, courseCode: updatedCourse.courseCode },
+      transaction
+    )
+    const graders = _.uniq([...graderIds, ...newGraderIds])
+
+    const gradersForRemoval = _.difference(
+      usersCourses.map((uc) => uc.userId),
+      graders
+    )
+
+    if (gradersForRemoval.length) {
+      for (const graderId of gradersForRemoval) {
+        await db.users_courses.destroy({
+          where: {
+            [Op.and]: [{ user_id: graderId }, { course_id: updatedCourse.id }]
+          },
+          transaction
+        })
+      }
+    }
+
+    for (const graderId of graders) {
+      const user = await db.users.findOne({
         where: {
-          courseId: updatedCourse.id
+          id: graderId
         },
         transaction
       })
 
-      const gradersForRemoval = _.difference(
-        usersCourses.map((uc) => uc.userId),
-        graders
-      )
-
-      if (gradersForRemoval.length) {
-        for (const graderId of gradersForRemoval) {
-          await db.users_courses.destroy({
-            where: {
-              [Op.and]: [{ user_id: graderId }, { course_id: updatedCourse.id }]
-            },
-            transaction
-          })
-        }
+      if (!usersCourses.find((uc) => uc.userId === graderId)) {
+        await user.addCourse(updatedCourse, { through: 'users_courses', transaction })
       }
-
-      for (const graderId of graders) {
-        const user = await db.users.findOne({
-          where: {
-            id: graderId
-          },
-          transaction
-        })
-
-        if (!usersCourses.find((uc) => uc.userId === graderId)) {
-          await user.addCourse(updatedCourse, { through: 'users_courses', transaction })
-        }
-      }
-
-      await transaction.commit()
-      committed = true
-
-      const updatedCourseWithGraders = await db.courses.findOne({
-        where: { id: updatedCourse.id },
-        include: [
-          {
-            model: db.users,
-            as: 'graders',
-            attributes: {
-              exclude: ['userCourses', 'createdAt', 'updatedAt']
-            },
-            through: {
-              attributes: []
-            }
-          }
-        ]
-      })
-      return res.status(200).json(cleanCourses([updatedCourseWithGraders]))
     }
 
-    await transaction.rollback()
-    return res.status(400).json({ error: 'id not found.' })
+    await transaction.commit()
+    committed = true
+
+    const updatedCourseWithGraders = await db.courses.findOne({
+      where: { id: updatedCourse.id },
+      include: [
+        {
+          model: db.users,
+          as: 'graders',
+          attributes: {
+            exclude: ['userCourses', 'createdAt', 'updatedAt']
+          },
+          through: {
+            attributes: []
+          }
+        }
+      ]
+    })
+    return res.status(200).json(await withEntryLocks([updatedCourseWithGraders]))
   } catch (e) {
     if (!committed) await transaction.rollback()
     if (e.message === 'Validation error') {
@@ -225,40 +281,15 @@ const editCourse = async (req, res) => {
   }
 }
 
-const unsentEntries = async (id) => {
-  const rawEntries = await db.raw_entries.findAll({
-    where: {
-      courseId: id
-    },
-    include: [
-      { model: db.entries, as: 'entry' },
-      { model: db.extra_entries, as: 'extraEntry' }
-    ]
-  })
-  const notSentYet = rawEntries.filter(({ entry, extraEntry }) => !(entry?.sent || extraEntry?.sent))
-  return notSentYet.map((rawEntry) => rawEntry.id)
-}
-
-const confirmDeletion = async (req, res) => {
+const deleteCourse = async (req, res, next) => {
   try {
-    const unsent = await unsentEntries(req.params.id)
-    res.status(200).json({ unsent: unsent.length })
-  } catch {
-    res.status(500).json({ error: 'Server went BOOM!' })
-  }
-}
-
-const deleteCourse = async (req, res) => {
-  const transaction = await db.sequelize.transaction()
-  try {
-    const unsent = await unsentEntries(req.params.id)
-    await db.raw_entries.destroy({ where: { id: unsent }, transaction })
-    await db.courses.destroy({ where: { id: req.params.id }, transaction })
-    transaction.commit()
+    if (await hasEntries(req.params.id)) {
+      return res.status(400).json({ error: `The course cannot be deleted, ${ENTRIES_LOCK}` })
+    }
+    await db.courses.destroy({ where: { id: req.params.id } })
     res.status(200).json({ id: req.params.id })
-  } catch {
-    transaction.rollback()
-    res.status(500).json({ error: 'Server went BOOM!' })
+  } catch (e) {
+    next(e)
   }
 }
 
@@ -275,7 +306,6 @@ module.exports = {
   getUsersCourses,
   addCourse,
   editCourse,
-  confirmDeletion,
   deleteCourse,
   getCourseResponsibles
 }

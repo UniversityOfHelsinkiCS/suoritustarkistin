@@ -213,6 +213,7 @@ export const testUsers = [
     email: 'admin-user-email@helsinki-cypress-test.com',
     isGrader: false,
     isAdmin: true,
+    isKopa: false,
     uid: 'admin'
   },
   {
@@ -221,6 +222,7 @@ export const testUsers = [
     email: 'grader-user-email@helsinki-cypress-test.com',
     isGrader: true,
     isAdmin: false,
+    isKopa: false,
     uid: 'grader'
   },
   {
@@ -229,7 +231,17 @@ export const testUsers = [
     email: 'regular-user-email@helsinki-cypress-test.com',
     isGrader: false,
     isAdmin: false,
+    isKopa: false,
     uid: 'regular'
+  },
+  {
+    name: 'kopa',
+    employeeId: 5555,
+    email: 'kopa-user-email@helsinki-cypress-test.com',
+    isGrader: false,
+    isAdmin: false,
+    isKopa: true,
+    uid: 'kopa'
   }
 ]
 

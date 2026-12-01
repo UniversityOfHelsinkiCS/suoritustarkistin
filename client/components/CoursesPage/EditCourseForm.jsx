@@ -6,7 +6,7 @@ import GraderCandidates, {
   useGraderCandidates
 } from '@client/components/CoursesPage/GraderCandidates'
 import Help from '@client/components/CoursesPage/Help'
-import { validityAdornment } from '@client/components/CoursesPage/NewCourseForm'
+import { RESPONSIBLES_ONLY, validityAdornment } from '@client/components/CoursesPage/NewCourseForm'
 import { editCourseAction } from '@client/utils/redux/coursesReducer'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
@@ -18,8 +18,9 @@ import { useDispatch, useSelector } from 'react-redux'
 export default ({ course, close }) => {
   const dispatch = useDispatch()
   const allGraders = useSelector((state) => state.graders.data)
+  const isAdmin = useSelector((state) => state.user.data.isAdmin)
   const [data, setData] = useState({ ...course, graders: course.graders.map((g) => g.id), newGraders: [] })
-  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(allGraders, setData)
+  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(setData)
 
   if (!allGraders) return null
 
@@ -29,7 +30,12 @@ export default ({ course, close }) => {
     close()
   }
 
-  const graderOptions = toGraderOptions(allGraders, [...course.graders, ...candidateUsers(candidates)], data.newGraders)
+  // KOPA users add graders only from the fetched responsible persons
+  const graderOptions = toGraderOptions(
+    isAdmin ? allGraders : [],
+    [...course.graders, ...candidateUsers(candidates)],
+    data.newGraders
+  )
 
   return (
     <Box component="form" sx={{ p: 1 }}>
@@ -44,9 +50,12 @@ export default ({ course, close }) => {
         />
         <TextField
           required
+          data-cy="edit-course-code"
           label="Course code"
           placeholder="TKT00000"
           value={data.courseCode}
+          disabled={course.hasEntries}
+          helperText={course.hasEntries ? 'Completions have been reported on this course' : undefined}
           onChange={(e) => setData({ ...data, courseCode: e.target.value })}
           slotProps={{ input: validityAdornment(isValidCourseCode(data.courseCode)) }}
         />
@@ -94,7 +103,9 @@ export default ({ course, close }) => {
               {option.text}
             </li>
           )}
-          renderInput={(params) => <TextField {...params} label="Graders" required />}
+          renderInput={(params) => (
+            <TextField {...params} label="Graders" required helperText={isAdmin ? undefined : RESPONSIBLES_ONLY} />
+          )}
         />
         <Box>
           <Button
@@ -118,6 +129,7 @@ export default ({ course, close }) => {
             <Checkbox
               data-cy="check-is-kopa-course"
               checked={Boolean(data.isKopa)}
+              disabled={!isAdmin}
               onChange={(e) =>
                 setData({
                   ...data,
@@ -171,20 +183,22 @@ export default ({ course, close }) => {
             </>
           }
         />
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={Boolean(data.isNewMooc)}
-              onChange={(e) => setData({ ...data, isNewMooc: e.target.checked })}
-            />
-          }
-          label={
-            <>
-              Use new mooc platform
-              <Help text="Select if course is a mooc course running on courses.mooc.fi" />
-            </>
-          }
-        />
+        {isAdmin ? (
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={Boolean(data.isNewMooc)}
+                onChange={(e) => setData({ ...data, isNewMooc: e.target.checked })}
+              />
+            }
+            label={
+              <>
+                Use new mooc platform
+                <Help text="Select if course is a mooc course running on courses.mooc.fi" />
+              </>
+            }
+          />
+        ) : null}
         <Stack direction="row" spacing={2}>
           <Button variant="contained" color="error" onClick={() => close()}>
             Cancel

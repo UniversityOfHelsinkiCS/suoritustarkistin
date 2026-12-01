@@ -47,15 +47,6 @@ export default ({ close }) => {
     <Box component="form" sx={{ p: 1 }}>
       <Stack spacing={2}>
         <TextField
-          data-cy="add-course-name"
-          required
-          label="Course name"
-          placeholder="Basics of creating a course"
-          value={data.name || ''}
-          onChange={(e) => setData({ ...data, name: e.target.value })}
-          slotProps={{ input: validityAdornment(Boolean(data.name)) }}
-        />
-        <TextField
           data-cy="add-course-code"
           required
           label="Course code"
@@ -63,6 +54,15 @@ export default ({ close }) => {
           value={data.courseCode || ''}
           onChange={(e) => setData({ ...data, courseCode: e.target.value })}
           slotProps={{ input: validityAdornment(isValidCourseCode(data.courseCode)) }}
+        />
+        <TextField
+          data-cy="add-course-name"
+          required
+          label="Course name"
+          placeholder="Basics of creating a course"
+          value={data.name || ''}
+          onChange={(e) => setData({ ...data, name: e.target.value })}
+          slotProps={{ input: validityAdornment(Boolean(data.name)) }}
         />
         <TextField
           data-cy="add-course-language"

@@ -42,14 +42,6 @@ export default ({ course, close }) => {
       <Stack spacing={2}>
         <TextField
           required
-          label="Course name"
-          placeholder="Basics of creating a course"
-          value={data.name}
-          onChange={(e) => setData({ ...data, name: e.target.value })}
-          slotProps={{ input: validityAdornment(Boolean(data.name)) }}
-        />
-        <TextField
-          required
           data-cy="edit-course-code"
           label="Course code"
           placeholder="TKT00000"
@@ -58,6 +50,14 @@ export default ({ course, close }) => {
           helperText={course.hasEntries ? 'Completions have been reported on this course' : undefined}
           onChange={(e) => setData({ ...data, courseCode: e.target.value })}
           slotProps={{ input: validityAdornment(isValidCourseCode(data.courseCode)) }}
+        />
+        <TextField
+          required
+          label="Course name"
+          placeholder="Basics of creating a course"
+          value={data.name}
+          onChange={(e) => setData({ ...data, name: e.target.value })}
+          slotProps={{ input: validityAdornment(Boolean(data.name)) }}
         />
         <TextField
           required

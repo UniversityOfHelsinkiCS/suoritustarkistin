@@ -70,11 +70,12 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-code] input').type('TKT20043')
     cy.get('[data-cy=add-course-language] input').type('fi')
     cy.get('[data-cy=add-course-credits] input').type('5,0')
-    cy.get('[data-cy=fetch-graders]').click()
+    cy.get('[data-cy=fetch-from-sisu]').click()
 
-    // Existing graders are preselected
+    // Nobody is added until picked, not even those who already grade
+    cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
     candidate('Gunnar Grader').contains('td', /^Grader$/)
-    candidate('Gunnar Grader').find('[data-cy=remove-grader]').should('exist')
+    candidate('Gunnar Grader').find('[data-cy=add-grader]').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'grader')
 
     candidate('Olli Office').should('contain', 'administrative-person').find('[data-cy=add-grader]').should('exist')
@@ -110,6 +111,28 @@ describe('Creating and assigning courses work', function () {
     cy.logout()
   })
 
+  it('Admin fills a new course from Sisu by its code, keeping what was typed', () => {
+    cy.login('admin').visit('')
+    cy.toggleAdminMode()
+    cy.get('[data-cy=nav-courses]').click()
+    cy.get('[data-cy=add-course-button]').click()
+    cy.get('[data-cy=fetch-from-sisu]').should('be.disabled')
+    cy.get('[data-cy=add-course-code] input').type('TKT20045')
+    cy.get('[data-cy=add-course-language] input').type('en')
+    cy.get('[data-cy=fetch-from-sisu]').click()
+
+    cy.get('[data-cy=add-course-name] input').should('have.value', 'Tietokantojen perusteet')
+    cy.get('[data-cy=add-course-language] input').should('have.value', 'en')
+    cy.get('[data-cy=add-course-credits] input').should('have.value', '5')
+    cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-0-5')
+    cy.get('[data-cy="grader-candidate-Gunnar Grader"]').find('[data-cy=add-grader]').should('exist')
+    cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
+    cy.get('[data-cy=add-course-confirm]').click()
+
+    cy.contains('tr', 'TKT20045').should('contain', 'Tietokantojen perusteet').and('not.contain', 'grader')
+    cy.logout()
+  })
+
   it('KOPA user manages KOPA courses, adding graders only from Sisu', () => {
     const row = (courseCode) => cy.contains('tr', courseCode)
 
@@ -141,19 +164,25 @@ describe('Creating and assigning courses work', function () {
     cy.get('body').type('{esc}')
 
     cy.get('[data-cy=add-course-button]').click()
-    cy.get('[data-cy=add-course-name] input').type('KOPA-kurssi')
     cy.get('[data-cy=add-course-code] input').type('TKT20044')
-    cy.get('[data-cy=add-course-language] input').type('fi')
-    cy.get('[data-cy=add-course-credits] input').type('5,0')
-    cy.get('[data-cy=course-min-credits]').should('exist')
 
     // No grader list to pick from before fetching
     cy.get('[data-cy=add-course-grader] input').click()
     cy.contains('No options')
-    cy.get('[data-cy=add-course-name] input').click()
+    cy.get('[data-cy=add-course-code] input').click()
 
-    cy.get('[data-cy=fetch-graders]').click()
-    cy.get('[data-cy="grader-candidate-Gunnar Grader"]').find('[data-cy=remove-grader]').should('exist')
+    // A credit range in Sisu fills the KOPA range and leaves the default credits to the user
+    cy.get('[data-cy=fetch-from-sisu]').click()
+    cy.get('[data-cy=add-course-name] input').should('have.value', 'Individual studies')
+    cy.get('[data-cy=add-course-language] input').should('have.value', 'en')
+    cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-hyl-hyv')
+    cy.get('[data-cy=course-min-credits] input').should('have.value', '1')
+    cy.get('[data-cy=course-max-credits] input').should('have.value', '10')
+    cy.get('[data-cy=add-course-credits] input').should('have.value', '')
+    cy.get('[data-cy=add-course-credits]').should('contain', '1–10 op in Sisu')
+    cy.get('[data-cy=add-course-credits] input').type('5')
+
+    cy.get('[data-cy="grader-candidate-Gunnar Grader"]').find('[data-cy=add-grader]').click()
     cy.get('[data-cy="grader-candidate-Tiina Teacher"]').find('[data-cy=add-grader]').click()
     cy.get('[data-cy=add-course-confirm]').click()
 

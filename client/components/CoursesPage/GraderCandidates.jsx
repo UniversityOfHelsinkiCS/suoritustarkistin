@@ -66,18 +66,14 @@ export const selectGraderOptions = (data, options) => ({
 export const candidateUsers = (candidates) =>
   (candidates || []).filter(({ userId }) => userId).map(({ userId, name }) => ({ id: userId, name }))
 
-// Fetching preselects those who already grade; the rest are left to the admin
-export const useGraderCandidates = (setData) => {
+// Only lists the responsible persons: the user picks who to add
+export const useGraderCandidates = () => {
   const [fetched, setFetched] = useState({})
 
   const fetchCandidates = async (courseCode) => {
     try {
       const { data: candidates } = await callApi(`/courses/${encodeURIComponent(courseCode)}/responsibles`)
       setFetched({ courseCode, candidates })
-      const graderIds = candidates
-        .filter(({ userId, suotarRoles }) => userId && suotarRoles.includes('Grader'))
-        .map(({ userId }) => userId)
-      setData((current) => ({ ...current, graders: _.uniq([...current.graders, ...graderIds]) }))
     } catch (e) {
       setFetched({ courseCode, error: String(e.response?.data?.error ?? e.response?.data ?? e.message) })
     }

@@ -8,7 +8,7 @@
 const _ = require('lodash')
 const {
   getStudents,
-  getCourseUnitIds,
+  getCourseUnits,
   getEnrolments,
   getMultipleStudyRightsByPersons,
   getEarlierAttainmentsWithoutSubstituteCourses
@@ -73,7 +73,7 @@ const resolveBatch = async (items) => {
   const persons = requireImporterArray(await getStudents(_.uniq(items.map((item) => item.studentNumber))), 'persons')
   const personsByStudentNumber = new Map(persons.map((person) => [person.studentNumber, person]))
 
-  const courseUnitsByCode = (await getCourseUnitIds(_.uniq(items.map((item) => item.courseCode)))) || {}
+  const courseUnitsByCode = (await getCourseUnits(_.uniq(items.map((item) => item.courseCode)))) || {}
   const knownCodes = new Set(Object.keys(courseUnitsByCode).filter((code) => courseUnitsByCode[code]?.length))
 
   // Only items that resolved on both sides are worth asking the importer about.

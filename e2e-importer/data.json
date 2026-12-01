@@ -326,7 +326,7 @@
       ]
     }
   ],
-  "courseUnitIds": {
+  "courseUnits": {
     "TKT21015": [
       {
         "id": "hy-CU-137765567-2020-08-01",
@@ -338,7 +338,51 @@
         "validityPeriod": {
           "startDate": "2020-08-01"
         },
-        "code": "TKT21015"
+        "code": "TKT21015",
+        "credits": {
+          "min": 1,
+          "max": 1
+        },
+        "gradeScaleId": null,
+        "possibleAttainmentLanguages": ["urn:code:language:fi"]
+      }
+    ],
+    "TKT20045": [
+      {
+        "id": "hy-CU-e2e-TKT20045",
+        "code": "TKT20045",
+        "name": {
+          "fi": "Tietokantojen perusteet",
+          "en": "Databases",
+          "sv": "Databaser"
+        },
+        "credits": {
+          "min": 5,
+          "max": 5
+        },
+        "gradeScaleId": "sis-0-5",
+        "possibleAttainmentLanguages": ["urn:code:language:en", "urn:code:language:fi"],
+        "validityPeriod": {
+          "startDate": "2020-08-01"
+        }
+      }
+    ],
+    "TKT20044": [
+      {
+        "id": "hy-CU-e2e-TKT20044",
+        "code": "TKT20044",
+        "name": {
+          "en": "Individual studies"
+        },
+        "credits": {
+          "min": 1,
+          "max": 10
+        },
+        "gradeScaleId": "sis-hyl-hyv",
+        "possibleAttainmentLanguages": ["urn:code:language:en"],
+        "validityPeriod": {
+          "startDate": "2020-08-01"
+        }
       }
     ]
   },

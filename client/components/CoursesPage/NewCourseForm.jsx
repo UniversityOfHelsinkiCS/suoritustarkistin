@@ -6,11 +6,22 @@ import GraderCandidates, {
   useGraderCandidates
 } from '@client/components/CoursesPage/GraderCandidates'
 import Help from '@client/components/CoursesPage/Help'
+import { useSisuCourse } from '@client/components/CoursesPage/sisuCourse'
 import { addCourseAction } from '@client/utils/redux/coursesReducer'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import RefreshIcon from '@mui/icons-material/Refresh'
-import { Autocomplete, Box, Button, Checkbox, FormControlLabel, InputAdornment, Stack, TextField } from '@mui/material'
+import {
+  Alert,
+  Autocomplete,
+  Box,
+  Button,
+  Checkbox,
+  FormControlLabel,
+  InputAdornment,
+  Stack,
+  TextField
+} from '@mui/material'
 import { gradeScales } from '@shared/common'
 import { isValidCourse, isValidCourseCode, isValidCreditAmount, isValidLanguage } from '@shared/validators'
 import { useState } from 'react'
@@ -32,7 +43,14 @@ export default ({ close }) => {
   const isAdmin = useSelector((state) => state.user.data.isAdmin)
   // KOPA users create KOPA courses only
   const [data, setData] = useState({ graders: [], newGraders: [], useAsExtra: false, isKopa: !isAdmin })
-  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(setData)
+  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates()
+  const sisu = useSisuCourse(setData)
+  const sisuRange = sisu.courseCode === data.courseCode && sisu.course?.minCredits ? sisu.course : null
+
+  const fetchFromSisu = () => {
+    sisu.fetchCourse(data.courseCode)
+    fetchCandidates(data.courseCode)
+  }
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -55,6 +73,18 @@ export default ({ close }) => {
           onChange={(e) => setData({ ...data, courseCode: e.target.value })}
           slotProps={{ input: validityAdornment(isValidCourseCode(data.courseCode)) }}
         />
+        <Box>
+          <Button
+            data-cy="fetch-from-sisu"
+            variant="outlined"
+            startIcon={<RefreshIcon />}
+            disabled={!isValidCourseCode(data.courseCode)}
+            onClick={fetchFromSisu}
+          >
+            Fetch from Sisu
+          </Button>
+        </Box>
+        {sisu.error ? <Alert severity="warning">{sisu.error}</Alert> : null}
         <TextField
           data-cy="add-course-name"
           required
@@ -80,6 +110,7 @@ export default ({ close }) => {
           placeholder="5,0"
           value={data.credits || ''}
           onChange={(e) => setData({ ...data, credits: e.target.value })}
+          helperText={sisuRange ? `${sisuRange.minCredits}–${sisuRange.maxCredits} op in Sisu` : undefined}
           slotProps={{ input: validityAdornment(isValidCreditAmount(data.credits)) }}
         />
         <Autocomplete
@@ -113,17 +144,6 @@ export default ({ close }) => {
             <TextField {...params} label="Grader" helperText={isAdmin ? undefined : RESPONSIBLES_ONLY} />
           )}
         />
-        <Box>
-          <Button
-            data-cy="fetch-graders"
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            disabled={!isValidCourseCode(data.courseCode)}
-            onClick={() => fetchCandidates(data.courseCode)}
-          >
-            Fetch course graders
-          </Button>
-        </Box>
         <GraderCandidates
           candidates={candidates}
           error={error}

@@ -3,7 +3,8 @@ const { Op } = require('sequelize')
 const _ = require('lodash')
 const { isValidCourse } = require('@shared/validators')
 const db = require('../models/index')
-const { getResponsibles } = require('../services/importer')
+const { currentVersion, toCourseFields } = require('../utils/sisuCourse')
+const { getResponsibles, getCourseUnits } = require('../services/importer')
 const {
   getGraderCandidates,
   areValidNewGraders,
@@ -302,11 +303,23 @@ const getCourseResponsibles = async (req, res, next) => {
   }
 }
 
+const getSisuCourse = async (req, res, next) => {
+  try {
+    const { courseCode } = req.params
+    const courseUnit = currentVersion((await getCourseUnits([courseCode]))?.[courseCode])
+    if (!courseUnit) return res.status(404).json({ error: `${courseCode} was not found in Sisu` })
+    res.send(toCourseFields(courseUnit))
+  } catch (e) {
+    next(e)
+  }
+}
+
 module.exports = {
   getCourses,
   getUsersCourses,
   addCourse,
   editCourse,
   deleteCourse,
-  getCourseResponsibles
+  getCourseResponsibles,
+  getSisuCourse
 }

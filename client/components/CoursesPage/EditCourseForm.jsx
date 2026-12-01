@@ -20,7 +20,7 @@ export default ({ course, close }) => {
   const allGraders = useSelector((state) => state.graders.data)
   const isAdmin = useSelector((state) => state.user.data.isAdmin)
   const [data, setData] = useState({ ...course, graders: course.graders.map((g) => g.id), newGraders: [] })
-  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates(setData)
+  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates()
 
   if (!allGraders) return null
 

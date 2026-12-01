@@ -7,7 +7,8 @@ const {
   addCourse,
   editCourse,
   deleteCourse,
-  getCourseResponsibles
+  getCourseResponsibles,
+  getSisuCourse
 } = require('@server/controllers/courseController')
 const {
   getUsers,
@@ -122,6 +123,7 @@ graderOrAdminRouter.post('/courses', checkAdminOrKopa, addCourse)
 graderOrAdminRouter.put('/courses/:id', manageCourse, editCourse)
 graderOrAdminRouter.delete('/courses/:id', manageCourse, deleteCourse)
 graderOrAdminRouter.get('/courses/:courseCode/responsibles', checkAdminOrKopa, getCourseResponsibles)
+graderOrAdminRouter.get('/courses/:courseCode/sisu', checkAdminOrKopa, getSisuCourse)
 
 graderOrAdminRouter.get('/users', checkAdmin, getUsers)
 graderOrAdminRouter.get('/users/graders', checkAdmin, getGraders)

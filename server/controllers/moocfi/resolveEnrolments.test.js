@@ -70,7 +70,7 @@ const attainment = (overrides = {}) => ({
 // Every call the controller makes, with defaults each test can override one at a time.
 const fixtures = ({ persons = [person()], courseUnits, enrolments, studyRights, attainments } = {}) => ({
   '/students': persons,
-  '/suotar/course-unit-ids': courseUnits ?? { [CODE]: [{ id: 'hy-CU-1', code: CODE }] },
+  '/suotar/course-units': courseUnits ?? { [CODE]: [{ id: 'hy-CU-1', code: CODE }] },
   '/suotar/enrolments': enrolments ?? [{ personId: PERSON_ID, code: CODE, enrolments: [enrolment()] }],
   '/suotar/study-rights-by-person': studyRights ?? [
     { id: 'otm-degree-sr-1', organisation: { code: 'H50' }, valid: { startDate: '2024-08-01', endDate: '2030-07-31' } }

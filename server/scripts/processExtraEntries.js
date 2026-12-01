@@ -6,7 +6,7 @@ const {
   getEmployees,
   getStudents,
   getEarlierAttainments,
-  getCourseUnitIds,
+  getCourseUnits,
   getGrades,
   getMultipleStudyRightsByPersons
 } = require('../services/importer')
@@ -64,7 +64,7 @@ const processExtraEntries = async (createdRawEntries, requireMatluStudyRight) =>
   )
 
   const gradeScales = await getGrades()
-  const courseUnitIds = await getCourseUnitIds(courses.filter(canBeUsedAsExtra).map(({ courseCode }) => courseCode))
+  const courseUnits = await getCourseUnits(courses.filter(canBeUsedAsExtra).map(({ courseCode }) => courseCode))
   createdRawEntries.forEach((rawEntry) => {
     const course = courses.find((c) => c.id === rawEntry.courseId)
     let completionDate = moment(rawEntry.attainmentDate)
@@ -118,7 +118,7 @@ const processExtraEntries = async (createdRawEntries, requireMatluStudyRight) =>
     if (!studyRightId)
       [studyRightId, completionDate] = getClosestStudyRight(studyRightsForPerson, rawEntry.attainmentDate)
     const { courseCode } = course
-    const courseUnit = getActiveCourseUnitId(courseUnitIds[courseCode])
+    const courseUnit = getActiveCourseUnitId(courseUnits[courseCode])
 
     // The scale Sisu has for the course unit wins; Suotar's own setting is the fallback
     const gradeScaleId = courseUnit.gradeScaleId || course.gradeScale || DEFAULT_GRADE_SCALE

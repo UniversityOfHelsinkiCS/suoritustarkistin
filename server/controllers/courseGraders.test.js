@@ -304,7 +304,7 @@ describe('a grader without roles', () => {
       '/suotar/enrolments': [],
       '/suotar/study-rights': [],
       '/suotar/study-rights-by-person': fixtures.studyRightsByPeron.filter(({ personId }) => personId === STUDENT.id),
-      '/suotar/course-unit-ids': {
+      '/suotar/course-units': {
         TKT90001: [{ id: 'cu-TKT90001', code: 'TKT90001', validityPeriod: { startDate: '2020-08-01' } }]
       },
       '/grades': fixtures.grades

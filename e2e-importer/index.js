@@ -7,14 +7,13 @@ const mock = require('./data.json')
 
 app.use(express.json())
 
-// The fixtures only know a course unit for TKT21015 and a study right for one student.
-// Anything else asked for gets a copy of those, so any course and student can be tried in dev.
+// The fixtures know a few course units and a study right for one student. Anything else asked
+// for gets a copy of TKT21015 or that study right, so any course and student can be tried in dev.
 const courseUnitsFor = (codes = []) =>
   Object.fromEntries(
     codes.map((code) => [
       code,
-      mock.courseUnitIds[code] ||
-        mock.courseUnitIds.TKT21015.map((unit) => ({ ...unit, id: `hy-CU-dev-${code}`, code }))
+      mock.courseUnits[code] || mock.courseUnits.TKT21015.map((unit) => ({ ...unit, id: `hy-CU-dev-${code}`, code }))
     ])
   )
 
@@ -35,7 +34,7 @@ app.get('/employees/:employeeNumber', (req, res) =>
 )
 app.post('/suotar/enrolments/', (req, res) => res.send(mock.enrolments))
 app.post('/suotar/study-rights/', (req, res) => res.send(mock.studyRights))
-app.post('/suotar/course-unit-ids/', (req, res) => res.send(courseUnitsFor(req.body)))
+app.post('/suotar/course-units/', (req, res) => res.send(courseUnitsFor(req.body)))
 app.post('/suotar/study-rights-by-person/', (req, res) => res.send(studyRightsFor(req.body)))
 app.post('/suotar/acceptors/', (req, res) => res.send(mock.acceptors))
 app.get('/suotar/responsibles/:courseCode', (req, res) => res.send(mock.responsibles))

@@ -195,9 +195,10 @@ const getMultipleStudyRightsByPersons = async (persons) => {
   }
 }
 
-const getCourseUnitIds = async (codes) => {
+// Every version of the course units with these codes, by code
+const getCourseUnits = async (codes) => {
   try {
-    const { data } = await api.post(`suotar/course-unit-ids`, codes)
+    const { data } = await api.post(`suotar/course-units`, codes)
     return data
   } catch (e) {
     handleImporterApiErrors(e)
@@ -253,7 +254,7 @@ module.exports = {
   getStudyRight,
   getMultipleStudyRights,
   getStudentsWithStudyRight,
-  getCourseUnitIds,
+  getCourseUnits,
   getAllCourseUnitEnrolments,
   activityPeriodCutoff,
   isActiveRealisation,

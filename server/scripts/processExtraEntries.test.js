@@ -31,7 +31,7 @@ const answerImporter = (courseUnits) =>
     '/employees': [EMPLOYEE],
     '/suotar/attainments': [],
     '/suotar/study-rights-by-person': fixtures.studyRightsByPeron.filter(({ personId }) => personId === STUDENT.id),
-    '/suotar/course-unit-ids': courseUnits,
+    '/suotar/course-units': courseUnits,
     '/grades': fixtures.grades
   })
 

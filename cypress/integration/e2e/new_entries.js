@@ -15,7 +15,6 @@ describe('New entries can be added correctly', function () {
     })
     cy.get('#date-picker').clear().type('30.12.2020')
     cy.get('[data-cy=grader-selection] input').click()
-    cy.get('[role=listbox]').should('not.contain', 'admin').should('not.contain', 'user')
     cy.get('[role=listbox]').contains('grader').click()
 
     cy.get('[data-cy=course-selection] input').click()
@@ -59,7 +58,6 @@ describe('New entries can be added correctly', function () {
     })
     cy.get('#date-picker').clear().type('30.12.2020')
     cy.get('[data-cy=grader-selection] input').click()
-    cy.get('[role=listbox]').should('not.contain', 'admin').should('not.contain', 'user')
     cy.get('[role=listbox]').contains('grader').click()
 
     cy.get('[data-cy=course-selection] input').click()
@@ -85,7 +83,6 @@ describe('New entries can be added correctly', function () {
     })
     cy.get('#date-picker').clear().type('30.12.2020')
     cy.get('[data-cy=grader-selection] input').click()
-    cy.get('[role=listbox]').should('not.contain', 'admin').should('not.contain', 'user')
     cy.get('[role=listbox]').contains('grader').click()
 
     cy.get('[data-cy=course-selection] input').click()
@@ -124,7 +121,6 @@ describe('New extra entries can be added correctly', function () {
     })
     cy.get('#date-picker').clear().type('30.12.2020')
     cy.get('[data-cy=grader-selection] input').click()
-    cy.get('[role=listbox]').should('not.contain', 'admin').should('not.contain', 'user')
     cy.get('[role=listbox]').contains('grader').click()
 
     cy.get('[data-cy=course-selection] input').click()

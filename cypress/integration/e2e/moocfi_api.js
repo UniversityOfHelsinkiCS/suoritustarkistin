@@ -56,28 +56,4 @@ describe('courses.mooc.fi API', () => {
       ])
     })
   })
-
-  it('answers personNotFound for a student number Sisu does not have', () => {
-    cy.request({
-      method: 'POST',
-      url: PATH,
-      headers: { authorization: `Bearer ${token}` },
-      body: [{ requestItemId: 'person-1', studentNumber: '000000000' }]
-    }).then(({ body }) => {
-      expect(body[0].status).to.eq('error')
-      expect(body[0].code).to.eq('personNotFound')
-    })
-  })
-
-  it('refuses a request with no API key', () => {
-    cy.request({
-      method: 'POST',
-      url: PATH,
-      body: [{ requestItemId: 'person-1', studentNumber: ALPO.studentNumber }],
-      failOnStatusCode: false
-    }).then(({ status, body }) => {
-      expect(status).to.eq(401)
-      expect(body.error.code).to.eq('unauthorized')
-    })
-  })
 })

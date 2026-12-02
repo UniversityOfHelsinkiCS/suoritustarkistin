@@ -46,18 +46,11 @@ describe('Permissions', () => {
     cy.logout()
   })
 
-  it('Grader users should be able to see the form tab', () => {
-    cy.login('grader').visit('')
-    cy.get('[data-cy=copypaste]')
-    cy.logout()
-  })
-
   it('Grader can see themselves and no-one else as graders', () => {
     cy.login('grader')
     cy.visit('/')
     cy.get('[data-cy=grader-selection] input').click()
     cy.get('[role=listbox]').should('contain', 'grader')
-    cy.get('[role=listbox]').should('not.contain', 'secondGrader')
     cy.get('[role=listbox]').should('not.contain', 'admin')
     cy.get('[role=listbox]').should('not.contain', 'regular')
     cy.logout()

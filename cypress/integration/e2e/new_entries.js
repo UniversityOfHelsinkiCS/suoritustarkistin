@@ -140,5 +140,11 @@ describe('New extra entries can be added correctly', function () {
     cy.get('[data-cy=confirm-entries-cancel]').should('not.be.disabled')
     cy.get('[data-cy=confirm-entries-send]').should('not.be.disabled').click()
     cy.get('[data-cy=confirm-entries-send-confirm]').click()
+
+    cy.get('[data-cy=report-TKT21015]').should('contain', 'SENT TO SISU')
+    cy.get('[data-cy=report-table-row-015448314]').within(() => {
+      cy.get('[data-cy=entry-accordion]').should('contain', 'Erilliskirjaus (TKT21015)').click()
+      cy.get('[data-cy=report-course-content]').should('be.visible').and('contain', 'Study right id')
+    })
   })
 })

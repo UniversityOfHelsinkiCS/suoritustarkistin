@@ -20,7 +20,7 @@ const addRawEntries = async (req, res) => {
       return res.status(400).json({ error: 'User is not authorized to report completions.' })
     }
 
-    const { courseId, graderId, date, data, isKandi } = req.body
+    const { courseId, graderId, date, data } = req.body
     if (!graderId) {
       logger.error({
         message: 'Unsuccessful upload: missing form fields',
@@ -58,7 +58,7 @@ const addRawEntries = async (req, res) => {
       }
     }
 
-    logger.info({ message: 'Raw sis entries', graderId, date, data: JSON.stringify(data), isKandi })
+    logger.info({ message: 'Raw sis entries', graderId, date, data: JSON.stringify(data) })
 
     const result = await processManualEntry(
       {
@@ -66,8 +66,7 @@ const addRawEntries = async (req, res) => {
         reporterId: req.user.id,
         courseId,
         date: date || new Date(),
-        data,
-        isKandi
+        data
       },
       transaction
     )

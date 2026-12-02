@@ -1,4 +1,3 @@
-import { isOneOfKandiCourses, isRegularExtraCourse } from '@client/utils/common'
 import { getAllCoursesAction, getUsersCoursesAction } from '@client/utils/redux/coursesReducer'
 import { getAllGradersAction, getUsersGradersAction } from '@client/utils/redux/gradersReducer'
 import { setNewRawEntriesAction, sendNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
@@ -7,7 +6,7 @@ import { effectiveCredits, isValidReportCredits } from '@client/utils/reportCred
 import 'react-datepicker/dist/react-datepicker.css'
 
 import { Alert, Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
-import { isKandiExtraCourse, isThesisCourse } from '@shared/common'
+import { canBeUsedAsExtra } from '@shared/common'
 import { areValidNewRawEntries, isWithinCreditRange, hasCreditRange } from '@shared/validators'
 import * as _ from 'lodash'
 import { useEffect, useState } from 'react'
@@ -62,27 +61,8 @@ const isNumericGradeScale = (course) => course?.gradeScale === 'sis-0-5'
 
 const filterAYCodes = (courses) => courses.filter((course) => !course.courseCode.startsWith('AY'))
 
-const formatCoursesForKandi = (courses) =>
-  courses
-    .map((c) => {
-      if (!c.useAsExtra)
-        return {
-          key: c.id,
-          text: `${c.name} (${c.courseCode})`,
-          value: c.id
-        }
-      return {
-        key: c.id,
-        text: `${c.name} (${c.courseCode})`,
-        value: c.id,
-        disabled: true
-      }
-    })
-    .sort((a, b) => (a.disabled || false) - (b.disabled || false))
-
-const defineCourseOptions = (courses, kandi, extra) => {
-  if (kandi) return formatCoursesForKandi(courses.filter((course) => isOneOfKandiCourses(course)))
-  if (extra) return formatCoursesForSelection(courses.filter((course) => isRegularExtraCourse(course)))
+const defineCourseOptions = (courses, extra) => {
+  if (extra) return formatCoursesForSelection(courses.filter(canBeUsedAsExtra))
   return formatCoursesForSelection(courses.filter(({ useAsExtra }) => !useAsExtra))
 }
 
@@ -119,7 +99,7 @@ const parseRawEntries = (rawEntries) => {
   }
 }
 
-export default ({ kandi, extra, parseCSV }) => {
+export default ({ extra, parseCSV }) => {
   const dispatch = useDispatch()
   const [showingDate, setShowingDate] = useState()
   const [importIsOpen, setImportIsOpen] = useState(false)
@@ -129,8 +109,7 @@ export default ({ kandi, extra, parseCSV }) => {
   const user = useSelector((state) => state.user.data)
   const graders = useSelector((state) => state.graders.data)
   const courses = useSelector((state) => state.courses.data)
-  const courseOptions = defineCourseOptions(filterAYCodes(courses), kandi, extra)
-  const getKandiExtras = () => courses.filter((course) => isKandiExtraCourse(course))
+  const courseOptions = defineCourseOptions(filterAYCodes(courses), extra)
 
   const sendRawEntries = async () => {
     const acualDataNewRawEntries = {
@@ -166,19 +145,6 @@ export default ({ kandi, extra, parseCSV }) => {
       setIsValid(true)
     else setIsValid(false)
   }, [newRawEntries, courses])
-
-  useEffect(() => {
-    if (!kandi || !courses) return
-
-    const thesisCourse = courses.find(isThesisCourse)
-    const data = {
-      ...newRawEntries,
-      defaultCourse: thesisCourse.courseCode,
-      courseId: thesisCourse.id
-    }
-    if (graders && graders.length === 1) data.graderId = graders[0].employeeId
-    dispatch(setNewRawEntriesAction(data))
-  }, [courses, kandi, graders, dispatch])
 
   const handleGraderSelection = (e, data) => {
     dispatch(setNewRawEntriesAction({ ...newRawEntries, graderId: data.value }))
@@ -219,13 +185,12 @@ export default ({ kandi, extra, parseCSV }) => {
   }
 
   const importRows = (rows) => {
-    const defaultCourses = kandi ? getKandiExtras() : newRawEntries.defaultCourse
     const rowsAsCSV = Object.keys(rows).map((studentNumner) => {
       const { grade, date } = rows[studentNumner]
       if (date) return `${studentNumner};${grade};;;${date}`
       return `${studentNumner};${grade}`
     })
-    const data = parseCSV(rowsAsCSV.join('\n'), defaultCourses)
+    const data = parseCSV(rowsAsCSV.join('\n'), newRawEntries.defaultCourse)
     dispatch(
       setNewRawEntriesAction({
         ...newRawEntries,
@@ -269,7 +234,6 @@ export default ({ kandi, extra, parseCSV }) => {
             blurOnSelect
             size="small"
             data-cy="course-selection"
-            disabled={kandi}
             options={courseOptions}
             getOptionLabel={(option) => option.text}
             isOptionEqualToValue={(option, value) => option.value === value.value}
@@ -277,7 +241,7 @@ export default ({ kandi, extra, parseCSV }) => {
             onChange={(e, option) => handleCourseSelection(e, { value: option ? option.value : undefined })}
             renderInput={(params) => <TextField {...params} label="Choose course" />}
           />
-          {selectedCourse?.isKopa && !kandi ? (
+          {selectedCourse?.isKopa ? (
             <TextField
               fullWidth
               size="small"
@@ -304,7 +268,7 @@ export default ({ kandi, extra, parseCSV }) => {
               customInput={<TextField fullWidth size="small" label="Set date for completions" />}
             />
           </Box>
-          {!kandi && !isNumericGradeScale(selectedCourse) ? (
+          {!isNumericGradeScale(selectedCourse) ? (
             <FormControlLabel
               sx={{ whiteSpace: 'nowrap' }}
               control={

@@ -1,11 +1,9 @@
 const Sequelize = require('sequelize')
 const moment = require('moment')
-const logger = require('@server/utils/logger')
 const db = require('../models/index')
 const {
   getEmployees,
   getStudents,
-  getEarlierAttainments,
   getCourseUnits,
   getGrades,
   getMultipleStudyRightsByPersons
@@ -29,7 +27,7 @@ const getActiveCourseUnitId = (courseUnits) => {
   })
 }
 
-const processExtraEntries = async (createdRawEntries, requireMatluStudyRight) => {
+const processExtraEntries = async (createdRawEntries) => {
   const success = []
   const failed = []
 
@@ -56,12 +54,6 @@ const processExtraEntries = async (createdRawEntries, requireMatluStudyRight) =>
 
   const employeeIds = graders.map((grader) => grader.employeeId)
   const employees = await getEmployees(employeeIds)
-  const earlierAttainments = await getEarlierAttainments(
-    createdRawEntries.map(({ courseId, studentNumber }) => {
-      const { courseCode } = courses.find((c) => c.id === courseId)
-      return { courseCode, studentNumber }
-    })
-  )
 
   const gradeScales = await getGrades()
   const courseUnits = await getCourseUnits(courses.filter(canBeUsedAsExtra).map(({ courseCode }) => courseCode))
@@ -71,19 +63,6 @@ const processExtraEntries = async (createdRawEntries, requireMatluStudyRight) =>
     const grader = graders.find((g) => g.id === rawEntry.graderId)
     const verifier = employees.find(({ employeeNumber }) => employeeNumber === grader.employeeId)
     const student = students.find((p) => p.studentNumber === rawEntry.studentNumber)
-
-    if (
-      earlierAttainments.find(
-        ({ studentNumber, courseCode, attainments }) =>
-          rawEntry.studentNumber === studentNumber && course.courseCode === courseCode && attainments.length
-      ) &&
-      requireMatluStudyRight // Skip earlier completions only for kandi
-    ) {
-      logger.warn({
-        message: `Attainment already registered with code ${course.courseCode} for student ${rawEntry.studentNumber}`
-      })
-      return
-    }
 
     if (!student) {
       failed.push({
@@ -114,7 +93,7 @@ const processExtraEntries = async (createdRawEntries, requireMatluStudyRight) =>
     }
 
     const studyRightsForPerson = studyRights.filter(({ personId }) => student.id === personId)
-    let { id: studyRightId } = resolveStudyRight(studyRightsForPerson, rawEntry.attainmentDate, requireMatluStudyRight)
+    let { id: studyRightId } = resolveStudyRight(studyRightsForPerson, rawEntry.attainmentDate)
     if (!studyRightId)
       [studyRightId, completionDate] = getClosestStudyRight(studyRightsForPerson, rawEntry.attainmentDate)
     const { courseCode } = course

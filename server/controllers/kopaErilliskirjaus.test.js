@@ -84,7 +84,6 @@ beforeEach(async () => {
     [`/suotar/responsibles/${CODE}`]: RESPONSIBLES,
     '/students': [STUDENT],
     '/employees': [EMPLOYEE],
-    '/suotar/attainments': [],
     // The report has no plain entries, but processing them still asks
     '/suotar/enrolments': [],
     '/suotar/study-rights': [],

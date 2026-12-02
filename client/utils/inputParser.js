@@ -1,4 +1,3 @@
-import { KANDI_EXTRA_COURSES } from '@shared/common'
 import { isDateObject, isValidDate, isValidOodiDate, isValidStudentId } from '@shared/validators'
 import * as _ from 'lodash'
 
@@ -94,55 +93,4 @@ export const parseExtraCSV = (string, defaultCourse) => {
     return { ...toRawEntry(studentId, grade, credits, language, attainmentDate, course, uid), isExtra: true }
   })
   return markDuplicates(data, defaultCourse)
-}
-
-export const parseKandiCSV = (string, extraCourses = []) => {
-  if (!string) return []
-  const rows = string.trim().split('\n')
-  const data = rows.map((row) => {
-    const [studentId, grade, credits, language, attainmentDate, motherTongueLang, kypLang, researchLang] = row.split(
-      detectSeparator(row)
-    )
-    const extras = !['0', 'hyl.', 'hyl'].includes((grade || '').toLowerCase())
-      ? extraCourses
-          .filter(({ courseCode }) => {
-            // Filter out extras explicitly
-            if (motherTongueLang === 'x' && KANDI_EXTRA_COURSES[courseCode] === 'ÄIDINKIELINEN_VIESTINTÄ') return false
-            if (kypLang === 'x' && KANDI_EXTRA_COURSES[courseCode] === 'KYPSYYSNÄYTE') return false
-            if (researchLang === 'x' && KANDI_EXTRA_COURSES[courseCode] === 'TUTKIMUSTIEDONHAKU') return false
-
-            // Filter out extras when kandi language is english
-            // and extras lang not explicitly defined
-            if (language === 'en' && KANDI_EXTRA_COURSES[courseCode] === 'ÄIDINKIELINEN_VIESTINTÄ' && !motherTongueLang)
-              return false
-            if (language === 'en' && KANDI_EXTRA_COURSES[courseCode] === 'KYPSYYSNÄYTE' && !kypLang) return false
-            if (language === 'en' && KANDI_EXTRA_COURSES[courseCode] === 'TUTKIMUSTIEDONHAKU' && !researchLang)
-              return false
-
-            return true
-          })
-          .map(({ courseCode }) => courseCode)
-      : []
-    return [toRawEntry(studentId, grade, credits, language, attainmentDate)].concat(
-      extras.map((courseCode) => {
-        let extraEntryLang = ''
-        switch (KANDI_EXTRA_COURSES[courseCode]) {
-          case 'ÄIDINKIELINEN_VIESTINTÄ':
-            extraEntryLang = motherTongueLang || language
-            break
-          case 'KYPSYYSNÄYTE':
-            extraEntryLang = kypLang || language
-            break
-          case 'TUTKIMUSTIEDONHAKU':
-            extraEntryLang = researchLang || language
-            break
-          default:
-            extraEntryLang = language
-        }
-
-        return { ...toRawEntry(studentId, 'hyv', null, extraEntryLang, attainmentDate, courseCode), isExtra: true }
-      })
-    )
-  })
-  return markDuplicates(_.flatten(data))
 }

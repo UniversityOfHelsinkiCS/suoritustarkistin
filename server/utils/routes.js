@@ -83,14 +83,11 @@ router.get('/sandbox/captured-error', checkAdmin, (req, res) => {
   res.send('Error captured and sent to Sentry')
 })
 
-// Routes for seeding the test database. Registered only outside production so the
-// test-only controller -- and the faker dependency it pulls in -- is never required
-// there, which is what lets faker stay a devDependency and out of the production image.
+// Routes for seeding the test database, which wipe it first: never in production.
 if (!inProduction) {
   const {
     seedDatabaseForTests,
     seedTestCompletions,
-    seedBachelorData,
     seedNoEntries,
     seedErilliskirjaus,
     seedDev
@@ -98,7 +95,6 @@ if (!inProduction) {
 
   router.get('/seed/all', seedDatabaseForTests)
   router.get('/seed/no-entries', seedNoEntries)
-  router.get('/seed/bsc_thesis', seedBachelorData)
   router.post('/seed/sis_completions', seedTestCompletions)
   router.post('/seed/erilliskirjaus', seedErilliskirjaus)
   router.get('/seed/dev', seedDev)

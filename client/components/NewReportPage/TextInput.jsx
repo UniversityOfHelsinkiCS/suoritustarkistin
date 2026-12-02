@@ -1,6 +1,5 @@
 import { setNewRawEntriesAction, resetNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
 import { Box, TextField } from '@mui/material'
-import { isKandiExtraCourse } from '@shared/common'
 import { useDispatch, useSelector } from 'react-redux'
 
 const INPUT_ROWS = 10
@@ -9,12 +8,10 @@ const VERTICAL_PADDING = 33
 
 export const INPUT_HEIGHT = `${INPUT_ROWS * ROW_HEIGHT + VERTICAL_PADDING}px`
 
-export default ({ kandi, parseCSV }) => {
+export default ({ parseCSV }) => {
   const dispatch = useDispatch()
   const newRawEntries = useSelector((state) => state.newRawEntries)
-  const courses = useSelector((state) => state.courses.data)
   const graders = useSelector((state) => state.graders.data)
-  const getKandiExtras = () => courses.filter((course) => isKandiExtraCourse(course))
 
   const getGraderId = ({ graderId, uid }) => {
     const { employeeId } = graders.find((grader) => grader.uid === uid) || {}
@@ -24,11 +21,7 @@ export default ({ kandi, parseCSV }) => {
 
   const handleDataChange = (event) => {
     let rawData = event.target.value
-    if (rawData === '') {
-      const { graderId, courseId, defaultCourse } = newRawEntries
-      // The kandi tab always reports the thesis course, so clearing must not unpin it.
-      return dispatch(resetNewRawEntriesAction({ graderId, keep: kandi ? { courseId, defaultCourse } : {} }))
-    }
+    if (rawData === '') return dispatch(resetNewRawEntriesAction({ graderId: newRawEntries.graderId }))
 
     if (rawData.includes("'")) {
       rawData.split('\n').forEach((row) => {
@@ -39,8 +32,7 @@ export default ({ kandi, parseCSV }) => {
       })
     }
 
-    const defaultCourses = kandi ? getKandiExtras() : newRawEntries.defaultCourse
-    const parsed = parseCSV(rawData.trim(), defaultCourses)
+    const parsed = parseCSV(rawData.trim(), newRawEntries.defaultCourse)
 
     const data = parsed.map((entry) => ({ ...entry, graderId: getGraderId(entry) }))
 
@@ -48,8 +40,7 @@ export default ({ kandi, parseCSV }) => {
       setNewRawEntriesAction({
         ...newRawEntries,
         data,
-        rawData,
-        isKandi: kandi
+        rawData
       })
     )
   }

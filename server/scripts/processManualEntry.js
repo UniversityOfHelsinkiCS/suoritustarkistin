@@ -1,13 +1,7 @@
-const { flatten } = require('lodash')
 const logger = require('@server/utils/logger')
 const { getBatchId } = require('@shared/common')
 const db = require('../models/index')
-const {
-  isValidStudentId,
-  isValidGrade,
-  isValidCreditAmount,
-  isWithinCreditRange
-} = require('../../utils/validators')
+const { isValidStudentId, isValidGrade, isValidCreditAmount, isWithinCreditRange } = require('../../utils/validators')
 const { processEntries } = require('./processEntries')
 const processExtraEntries = require('./processExtraEntries')
 
@@ -28,7 +22,7 @@ const validateEntry = ({ studentId, grade, credits, language }) => {
   }
 }
 
-const processManualEntry = async ({ graderId, reporterId, courseId, date, data, isKandi }, transaction) => {
+const processManualEntry = async ({ graderId, reporterId, courseId, date, data }, transaction) => {
   const toRawEntry = async (rawEntry) => {
     validateEntry(rawEntry)
 
@@ -101,7 +95,7 @@ const processManualEntry = async ({ graderId, reporterId, courseId, date, data, 
   const extraRawEntries = await Promise.all(data.filter(({ isExtra }) => isExtra).map(toRawEntry))
 
   const newRawEntries = await db.raw_entries.bulkCreate(rawEntries, { returning: true, transaction })
-  const newExtraRawEntries = await db.raw_entries.bulkCreate(flatten(extraRawEntries), { returning: true, transaction })
+  const newExtraRawEntries = await db.raw_entries.bulkCreate(extraRawEntries, { returning: true, transaction })
 
   logger.info({
     message: 'Raw entries created successfully',
@@ -109,8 +103,8 @@ const processManualEntry = async ({ graderId, reporterId, courseId, date, data, 
     course: course.courseCode,
     batchId
   })
-  const [failed, success, isMissingEnrollment] = await processEntries(newRawEntries, isKandi, true)
-  const [failedExtras, successExtras] = await processExtraEntries(newExtraRawEntries, isKandi)
+  const [failed, success, isMissingEnrollment] = await processEntries(newRawEntries, false, true)
+  const [failedExtras, successExtras] = await processExtraEntries(newExtraRawEntries)
   if (!failed.length && !failedExtras.length) {
     await db.entries.bulkCreate(success, { transaction })
     await db.extra_entries.bulkCreate(successExtras, { transaction })

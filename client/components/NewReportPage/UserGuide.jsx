@@ -1,14 +1,33 @@
 import HelpIcon from '@mui/icons-material/Help'
 import { Paper, Tooltip, Typography } from '@mui/material'
 
-import DetailedInstructions, { sharedInstructions } from './DetailedInstructions'
+import DetailedInstructions from './DetailedInstructions'
 
 const instructionContainer = {
   padding: '1rem'
 }
 
 const instructions = [
-  ...sharedInstructions,
+  {
+    title: 'Student number',
+    body: 'Student numbers will be fetched from Sisu for reporting. Students not present in Sisu, cannot be given course completions.'
+  },
+  {
+    title: 'Grade',
+    body: 'Each course has a pre-defined grade scale in Sisu. For most it is "0-5" or "Hyv.-Hyl.". Only grades within the grade scale of the course can be given.'
+  },
+  {
+    title: 'Credits',
+    body: 'You can define the amount of credits for each student separately or use the course default credit amount.'
+  },
+  {
+    title: 'Language',
+    body: 'Suotar supports three languages for course completions "fi", "en", "sv".'
+  },
+  {
+    title: 'Date of completion',
+    body: 'You can add date separately for each student. Any date chosen from date-picker will apply to completions that do not have a separately set date for them. Please note that the course instance will be picked automatically based on the completion date.'
+  },
   {
     title: 'Course code',
     body: 'You can select course for the entry by providing the course code in csv or by using the course dropdown below. The course dropdown selection is used for all entries that do not have the course code included in csv.'

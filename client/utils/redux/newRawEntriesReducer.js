@@ -21,10 +21,9 @@ const initialState = {
 
 export const setNewRawEntriesAction = (rawEntries) => ({ type: 'SET_NEW_RAW_ENTRIES', payload: rawEntries })
 
-// `keep` is for form state the reset must not clear, e.g. a course the tab pins.
-export const resetNewRawEntriesAction = ({ graderId = '', keep = {} }) => ({
+export const resetNewRawEntriesAction = ({ graderId = '' }) => ({
   type: 'SET_NEW_RAW_ENTRIES',
-  payload: { ...initialState, graderId, ...keep }
+  payload: { ...initialState, graderId }
 })
 
 export const resetNewRawEntriesConfirmAction = () => ({

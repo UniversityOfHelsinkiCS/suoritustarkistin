@@ -1,6 +1,5 @@
 const logger = require('@server/utils/logger')
 const db = require('../models/index')
-const { bscThesisEntryFactory } = require('../models/factory')
 const {
   testCourses,
   testUsers,
@@ -291,62 +290,6 @@ const seedNoEntries = async (req, res) => {
   }
 }
 
-const seedBachelorData = async (req, res) => {
-  try {
-    await deleteAllSisReports()
-    await deleteAllOodiReports()
-    await deleteAllCourses()
-    await deleteAllApiKeys()
-    await deleteAllUsers()
-    await deleteAllJobs()
-    await createTestUsers(testUsers)
-    const grader = await db.users.findOne({ where: { name: 'grader' } })
-    const courses = [
-      {
-        name: 'Kandidaatin tutkielma',
-        courseCode: 'TKT20013',
-        language: 'fi',
-        gradeScale: 'sis-0-5',
-        credits: '6'
-      },
-      {
-        name: 'Kypsyysnäyte',
-        courseCode: 'TKT20014',
-        language: 'fi',
-        gradeScale: 'sis-hyl-hyv',
-        credits: '0',
-        useAsExtra: true
-      },
-      {
-        name: 'Tutkimustiedonhaku',
-        courseCode: 'TKT50002',
-        language: 'fi',
-        gradeScale: 'sis-hyl-hyv',
-        credits: '1',
-        useAsExtra: true
-      },
-      {
-        name: 'Äidinkielinen viestintä',
-        courseCode: 'TKT50001',
-        language: 'fi',
-        gradeScale: 'sis-hyl-hyv',
-        credits: '3',
-        useAsExtra: true
-      }
-    ]
-    await createTestCourses(courses)
-    const courseInstances = await db.courses.findAll({
-      where: { courseCode: ['TKT20013', 'TKT20014', 'TKT50002', 'TKT50001'] }
-    })
-    await grader.setCourses(courseInstances.map(({ id }) => id))
-    await bscThesisEntryFactory('grader')
-    return res.status(200).send('OK')
-  } catch (error) {
-    logger.error(`Error seeding the database: ${error.message}`)
-    res.status(500).json({ error: error.message })
-  }
-}
-
 const seedErilliskirjaus = async (req, res) => {
   try {
     await deleteAllSisReports()
@@ -443,7 +386,6 @@ module.exports = {
   seedDatabaseForTests,
   createTestSisCompletions,
   seedTestCompletions,
-  seedBachelorData,
   seedNoEntries,
   seedErilliskirjaus
 }

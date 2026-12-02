@@ -101,9 +101,8 @@ setting `IN_MAINTENANCE` also flips the client into `MaintenanceView` via `GET /
 Sequelize models auto-loaded and associated in `server/models/index.js`; connection config per
 `NODE_ENV` in `config/config.js` (test hardcodes `postgres://…@e2e-db:5432`). Schema changes go
 in `migrations/` (umzug, run on startup from `server/database/connection.js`) — never edit an
-applied migration. `server/models/factory/` holds test-data factories used by
-`cypressController.js`, which exposes `/api/seed/*` routes **only** outside production; every
-Cypress spec re-seeds through them.
+applied migration. `server/controllers/cypressController.js` exposes `/api/seed/*` test-data
+routes **only** outside production; every Cypress spec re-seeds through them.
 
 ### Client
 

@@ -29,7 +29,6 @@ const answerImporter = (courseUnits) =>
   importer.respondByPath({
     '/students': [STUDENT],
     '/employees': [EMPLOYEE],
-    '/suotar/attainments': [],
     '/suotar/study-rights-by-person': fixtures.studyRightsByPeron.filter(({ personId }) => personId === STUDENT.id),
     '/suotar/course-units': courseUnits,
     '/grades': fixtures.grades
@@ -73,7 +72,7 @@ const run = async ({ gradeScale, grade, courseUnitGradeScale }) => {
     courseId: course.id,
     graderId: grader.id
   })
-  const [failed, success] = await processExtraEntries([rawEntry], false)
+  const [failed, success] = await processExtraEntries([rawEntry])
   return { failed, success }
 }
 

@@ -224,7 +224,7 @@ const getCourse = (row, courses, defaultCourse) => {
   return row.course
 }
 
-export default ({ allowDelete = true, kandi }) => {
+export default ({ allowDelete = true }) => {
   const dispatch = useDispatch()
   const newRawEntries = useSelector((state) => state.newRawEntries)
   const graders = useSelector((state) => state.graders.data)
@@ -249,7 +249,7 @@ export default ({ allowDelete = true, kandi }) => {
     const course = getCourse(row, courses, defaultCourse)
 
     return (
-      <TableRow key={row.studentId + index} className={kandi && row.isExtra ? 'extra-entry' : ''}>
+      <TableRow key={row.studentId + index}>
         {getCourseCell(course)}
         {getStudentIdCell(row.studentId, row.registration, row.duplicate)}
         {getGradeCell(row.grade, defaultGrade)}

@@ -1,27 +1,24 @@
 import Message from '@client/components/Message'
-import BachelorThesisUserGuide from '@client/components/NewReportPage/BachelorThesisUserGuide'
 import Dropzone from '@client/components/NewReportPage/Dropzone'
 import InputOptions from '@client/components/NewReportPage/InputOptions'
 import ReportDisplay from '@client/components/NewReportPage/ReportDisplay'
 import TextInput from '@client/components/NewReportPage/TextInput'
 import UserGuide from '@client/components/NewReportPage/UserGuide'
-import { parseCSV, parseKandiCSV, parseExtraCSV } from '@client/utils/inputParser'
+import { parseCSV, parseExtraCSV } from '@client/utils/inputParser'
 import { resetNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import FolderOpenIcon from '@mui/icons-material/FolderOpen'
 import { Paper, Tab, Tabs } from '@mui/material'
-import { isRegularExtraCourse, isThesisCourse } from '@shared/common'
+import { canBeUsedAsExtra } from '@shared/common'
 import { useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 
 export default () => {
   const dispatch = useDispatch()
-  const [displayBscUserGuide, setDisplayBscUserGuide] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const courses = useSelector((state) => state.courses.data)
   const graderId = useSelector((state) => state.newRawEntries.graderId)
-  const hasKandi = courses.some((course) => isThesisCourse(course))
-  const hasErillisKirjaus = courses.some((course) => isRegularExtraCourse(course))
+  const hasErillisKirjaus = courses.some(canBeUsedAsExtra)
 
   const panes = [
     {
@@ -49,19 +46,6 @@ export default () => {
       )
     }
   ]
-  if (hasKandi)
-    panes.push({
-      key: 'copypaste-kandi',
-      label: 'Copy & Paste KANDI',
-      icon: <DescriptionOutlinedIcon />,
-      render: () => (
-        <>
-          <TextInput kandi parseCSV={parseKandiCSV} />
-          <InputOptions kandi parseCSV={parseKandiCSV} />
-          <ReportDisplay kandi allowDelete={false} />
-        </>
-      )
-    })
   if (hasErillisKirjaus)
     panes.push({
       key: 'copypaste-erilliskirjaus',
@@ -79,15 +63,13 @@ export default () => {
   const handleTabChange = (_, value) => {
     setActiveIndex(value)
     dispatch(resetNewRawEntriesAction({ graderId }))
-    if (value === 2 && hasKandi) setDisplayBscUserGuide(true)
-    else setDisplayBscUserGuide(false)
   }
 
   const activePane = panes[activeIndex] || panes[0]
 
   return (
     <>
-      {!displayBscUserGuide ? <UserGuide /> : <BachelorThesisUserGuide />}
+      <UserGuide />
       <Message />
       <Paper variant="outlined" data-cy="input-form" sx={{ mt: 2 }}>
         <Tabs value={activeIndex} onChange={handleTabChange}>

@@ -295,7 +295,6 @@ describe('a grader without roles', () => {
     importer.respondByPath({
       '/students': [STUDENT],
       '/employees': [EMPLOYEE],
-      '/suotar/attainments': [],
       // The report has no plain entries, but processing them still asks
       '/suotar/enrolments': [],
       '/suotar/study-rights': [],

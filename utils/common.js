@@ -59,21 +59,8 @@ export const OLD_BAI_ADVANCED_CODE = 'AYTKT210282en'
 
 export const getBatchId = (courseCode) => `${courseCode}-${moment().tz('Europe/Helsinki').format('DD.MM.YY-HHmmss')}`
 
-export const KANDI_EXTRA_COURSES = {
-  TKT50001: 'ÄIDINKIELINEN_VIESTINTÄ',
-  TKT20014: 'KYPSYYSNÄYTE',
-  TKT50002: 'TUTKIMUSTIEDONHAKU'
-}
-
-const THESIS_COURSES = ['TKT20013']
-
-export const isThesisCourse = (course) => THESIS_COURSES.includes(course.courseCode)
-export const isKandiExtraCourse = (course) => Object.keys(KANDI_EXTRA_COURSES).includes(course.courseCode)
-export const isOneOfKandiCourses = (course) => isThesisCourse(course) || isKandiExtraCourse(course)
 // KOPA courses can always be reported as erilliskirjaus, even without useAsExtra.
 export const canBeUsedAsExtra = (course) => Boolean(course.useAsExtra || course.isKopa)
-export const isRegularExtraCourse = (course) =>
-  !Object.keys(KANDI_EXTRA_COURSES).includes(course.courseCode) && canBeUsedAsExtra(course)
 
 // Who may open the reporting views: graders, admins and KOPA users.
 export const canReport = (user) => Boolean(user && (user.isGrader || user.isAdmin || user.isKopa))

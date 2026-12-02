@@ -24,10 +24,9 @@ const isOpenUniversity = (studyRight) => studyRight?.organisation?.code === OPEN
  * Filter study right which is within given attainment date and after the grant date of studyright.
  * Filter study right where the student has registered ATTENDING or is an open university one (these do not include term registrations)
  * Take primarily Matlu studyright, if none active exists, take any studyright
- * If doing kandikirjaus, qualify on Matlu studyrights
  * If none found return empty object.
  */
-const resolveStudyRight = (studyRights, attainmentDate, onlyMatlu = false) => {
+const resolveStudyRight = (studyRights, attainmentDate) => {
   const attDate = moment(attainmentDate)
   const { attainmentStartYear, attainmentTermIndex } = resolveTerm(attDate)
 
@@ -57,10 +56,6 @@ const resolveStudyRight = (studyRights, attainmentDate, onlyMatlu = false) => {
   const filtered = studyRights.filter(filterByAttainmentDate).filter(filterByTermRegistration)
 
   const matluRights = filtered.filter(({ organisation }) => organisation.code === MATLU_CODE)
-
-  if (onlyMatlu) {
-    return matluRights[0] || {}
-  }
 
   if (!matluRights.length) {
     return filtered[0] || {}

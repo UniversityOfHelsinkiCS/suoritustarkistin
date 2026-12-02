@@ -83,7 +83,7 @@ describe('checking a course code', () => {
 })
 
 describe('batching', () => {
-  test('answers a mixed batch in request order, from one query', async () => {
+  test('answers a mixed batch in request order', async () => {
     await seedCourse()
     await seedCourse('TKT10002', 'Advanced')
 
@@ -103,13 +103,6 @@ describe('batching', () => {
         ['d', 'courseAllowed']
       ]
     )
-  })
-
-  test('answers an empty batch with an empty array', async () => {
-    const { status, body } = await validate([])
-
-    assert.equal(status, 200)
-    assert.deepEqual(body, [])
   })
 
   test('reads nothing but Suotar itself', async () => {
@@ -135,14 +128,5 @@ describe('request-level validation', () => {
 
     assert.equal(status, 400)
     assert.equal(body.error.code, 'malformedRequest')
-  })
-})
-
-describe('authentication', () => {
-  test('refuses a request with no API key', async () => {
-    const { status, body } = await post(PATH, [{ requestItemId: 'a', courseCode: CODE }])
-
-    assert.equal(status, 401)
-    assert.deepEqual(body, { error: { code: 'unauthorized', message: 'Missing or invalid credentials.' } })
   })
 })

@@ -1,216 +1,194 @@
 /**
- * Integration tests for the Sisu send path. Run with `npm run test:integration`.
- *
- * Uses node:test and talks to a real local HTTP server rather than a mocked axios.
- * The regression these tests exist for was a `JSON.stringify` of a genuine axios response,
- * which is circular via request -> agent -> socket -> _httpMessage. A mocked client
+ * The Sisu send path, against a real database and a real local HTTP server rather than a
+ * mocked axios. The regression these exist for was a `JSON.stringify` of a genuine axios
+ * error, which is circular via request -> agent -> socket -> _httpMessage; a mocked client
  * returning a plain object would not reproduce it.
  *
- * The database and the importer lookup are stubbed so the suite stays runnable without
- * Postgres. That is the deliberate trade: these cover the send/record flow, not
- * sequelize behaviour.
- *
- * The invariant under test: if Sisu accepted the attainments, the entries must end up
- * recorded as sent. Anything that throws between the POST returning and updateSuccess
- * completing leaves Sisu holding data we believe was never sent.
+ * The invariant: if Sisu accepted the attainments, the entries end up recorded as sent, and
+ * nothing that might not have reached Sisu is.
  */
-process.env.NODE_ENV = 'test'
 process.env.SEND_TO_SISU = 'true'
 
 const { test, before, after, beforeEach } = require('node:test')
 const assert = require('node:assert')
-const http = require('http')
 
-require('module-alias/register')
+const {
+  connectDatabase,
+  disconnectDatabase,
+  truncateDatabase,
+  importer,
+  startImporter,
+  stopImporter
+} = require('../test/helpers')
 
-const PORT = 9587
-// Pin the target at loopback and drop any real token the shell may be carrying, so
-// the suite cannot reach a real importer or put a live credential on the wire even
-// if it is run from an environment configured for one.
-process.env.POST_IMPORTER_DB_API_URL = `http://127.0.0.1:${PORT}/`
-delete process.env.IMPORTER_DB_API_TOKEN
-
-// stub the two modules sendToSisu loads that would otherwise need a database
-const stubModule = (request, exports) => {
-  const resolved = require.resolve(request, { paths: [__dirname] })
-  require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports }
-}
-
-let updates = []
-let rows
-const ENTRY = {
-  id: 'entry-1',
-  personId: 'person-1',
-  courseUnitRealisationId: 'cur-1',
-  assessmentItemId: 'ai-1',
-  completionLanguage: 'fi',
-  courseUnitId: 'cu-1',
-  gradeScaleId: 'sis-0-5',
-  gradeId: '3',
-  completionDate: '2021-08-09',
-  rawEntry: { credits: '5,0' }
-}
-// The second entry only matters to the retry: Sisu refuses the batch for the first one, and
-// what the retry carries is everything Sisu did not name.
-const SECOND_ENTRY = { ...ENTRY, id: 'entry-2' }
-
-const model = () => ({
-  findAll: async () => rows,
-  // Mirrors sequelize's signature: update(values, { where }). The yield before
-  // recording is load-bearing: a real write is not synchronous, and without it a
-  // caller that never awaits this still looks correct to the assertions below.
-  update: async (values, options) => {
-    await new Promise(setImmediate)
-    updates.push({ values, options })
-  }
-})
-stubModule('../models/index', { entries: model(), extra_entries: model() })
-stubModule('../services/importer', {
-  getAcceptorPersons: async () => ({ 'cur-1': [] })
-})
-
+const db = require('@server/models')
 const attainmentsToSisu = require('./sendToSisu')
 
-// a local stand-in for the importer, with per-test behaviour
-let respond
-let server
-let connections
-let posts
-let bodies
+const SEND_PATH = '/suotar/'
 
-before(
-  () =>
-    new Promise((resolve) => {
-      server = http.createServer((req, res) => {
-        let body = ''
-        req.on('data', (chunk) => (body += chunk))
-        req.on('end', () => {
-          posts += 1
-          bodies.push(JSON.parse(body))
-          respond(req, res)
-        })
-      })
-      server.on('connection', (socket) => connections.add(socket))
-      server.listen(PORT, '127.0.0.1', resolve)
-    })
-)
+let user
 
-after(() => server.close())
+const entry = async (id) => {
+  const rawEntry = await db.raw_entries.create({
+    studentNumber: '011000002',
+    batchId: 'TKT10002-batch',
+    grade: '3',
+    credits: '5,0',
+    language: 'fi',
+    attainmentDate: new Date('2021-08-09')
+  })
+  return db.entries.create({
+    id,
+    personId: 'person-1',
+    courseUnitRealisationId: 'cur-1',
+    assessmentItemId: 'ai-1',
+    completionLanguage: 'fi',
+    courseUnitId: 'cu-1',
+    gradeScaleId: 'sis-0-5',
+    gradeId: '3',
+    completionDate: '2021-08-09',
+    rawEntryId: rawEntry.id
+  })
+}
 
-beforeEach(() => {
-  updates = []
-  rows = [ENTRY]
-  connections = new Set()
-  posts = 0
-  bodies = []
-  respond = (req, res) => {
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end('[]')
-  }
+// Sisu names what it refused by id
+const refusing = (id) => [400, { failingIds: [id], violations: { [id]: [{ messageTemplate: '{bad}' }] } }]
+
+const respond = (send) =>
+  importer.respondByPath(
+    { '/suotar/acceptors': { 'cur-1': [] }, [SEND_PATH]: [] },
+    (url) => url === SEND_PATH && send()
+  )
+
+const sends = () => importer.requests.filter(({ url }) => url === SEND_PATH)
+
+const send = (entryIds, extra = {}) => attainmentsToSisu('entries', { user, body: { entryIds }, ...extra })
+
+const stateOf = async (id) => (await db.entries.findByPk(id)).get({ plain: true })
+
+before(async () => {
+  await connectDatabase()
+  await startImporter()
 })
-
-const request = { user: { id: 1, uid: 'tester', name: 'Tester' }, body: { entryIds: [ENTRY.id] } }
-const sentUpdates = () => updates.filter((u) => u.values.sent && u.values.errors === null)
+after(async () => {
+  await stopImporter()
+  await disconnectDatabase()
+})
+beforeEach(async () => {
+  await truncateDatabase()
+  importer.reset()
+  user = await db.users.create({ name: 'Tester', uid: 'tester', employeeId: '7001', isGrader: true })
+  respond(() => false)
+})
 
 test('records the entry as sent when Sisu accepts it', async () => {
-  const [status, body] = await attainmentsToSisu('entries', request)
+  await entry('entry-1')
 
-  assert.equal(posts, 1, 'the importer should have received the attainments')
-  assert.equal(status, 200, 'the operator should be told the send succeeded')
-  assert.ok(body, 'the success path must return a body like every other path')
-  assert.equal(sentUpdates().length, 1, 'Sisu accepted it, so the entry must be recorded as sent')
+  const [status, body] = await send(['entry-1'])
+
+  assert.equal(status, 200)
+  assert.equal(body.message, 'success')
+  assert.equal(sends().length, 1)
+  const sent = await stateOf('entry-1')
+  assert.equal(sent.sendState, 'ACCEPTED')
+  assert.ok(sent.sent)
+  assert.equal(sent.errors, null)
+  assert.equal(sent.senderId, user.id)
 })
 
-test('reports a failure without crashing when the connection drops after Sisu accepted the POST', async () => {
-  respond = (req) => req.socket.destroy()
+test('reports a failure without crashing when the connection drops after the POST', async () => {
+  await entry('entry-1')
+  const answer = importer.handle
+  importer.handle = (req, res) => (req.url === SEND_PATH ? req.socket.destroy() : answer(req, res))
 
-  // Must not reject: a network error has no `.response` and the axios error is
-  // circular, so serialising it whole would throw from inside the catch block.
-  const [status, body] = await attainmentsToSisu('entries', request)
+  // Must not reject: serialising the circular axios error whole would throw inside the catch
+  const [status, body] = await send(['entry-1'])
 
   assert.equal(status, 400)
   assert.equal(body.genericError, true)
-  assert.match(body.message, /ECONNRESET|socket hang up/, 'the body should say what went wrong')
-  assert.equal(sentUpdates().length, 0, 'nothing may be marked sent when the outcome is unknown')
+  assert.match(body.message, /ECONNRESET|socket hang up/)
+  const attempted = await stateOf('entry-1')
+  assert.equal(attempted.sendState, 'ATTEMPTED', 'it may have reached Sisu, so it is not unsent either')
+  assert.equal(attempted.sent, null)
 })
 
 /**
- * Nothing else bounds the send: the importer sets no timeout on its own call to Sisu, so a
- * hang there would hold the request until the axios default gives up, long after the caller
- * has stopped listening.
- *
- * The stand-in answers late rather than never, so dropping the timeout fails this on the
- * assertions below instead of leaving a request pending that no `after` hook can clean up --
- * node:test will not run one until the abandoned test settles.
+ * Nothing else bounds the send: the importer sets no timeout on its own call to Sisu. The
+ * stand-in answers late rather than never, so dropping the timeout fails the assertions instead
+ * of leaving a request pending that no `after` hook can clean up.
  */
 test('gives up on a send that outlives the timeout it was given', async () => {
-  respond = (req, res) =>
-    setTimeout(() => {
-      if (!res.destroyed) res.end('[]')
-    }, 200)
+  await entry('entry-1')
+  const answer = importer.handle
+  importer.handle = (req, res) =>
+    req.url === SEND_PATH ? setTimeout(() => !res.destroyed && res.end('[]'), 200) : answer(req, res)
 
-  const [status, body] = await attainmentsToSisu('entries', { ...request, timeout: 50 })
+  const [status, body] = await send(['entry-1'], { timeout: 50 })
 
   assert.equal(status, 400)
   assert.equal(body.genericError, true)
-  assert.equal(sentUpdates().length, 0, 'an abandoned send may not be recorded as sent')
-  const attempted = updates.find((u) => u.values.sendState === 'ATTEMPTED')
-  assert.ok(attempted, 'it was offered to Sisu, so the entry has to say so')
+  const attempted = await stateOf('entry-1')
+  assert.equal(attempted.sendState, 'ATTEMPTED')
+  assert.equal(attempted.sent, null)
 })
 
-test('writes per-entry errors back when Sisu rejects an attainment', async () => {
-  respond = (req, res) => {
-    res.writeHead(400, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ failingIds: [ENTRY.id], violations: { [ENTRY.id]: ['bad grade'] } }))
-  }
+test('writes what Sisu objected to back on the entry it refused', async () => {
+  await entry('entry-1')
+  respond(() => refusing('entry-1'))
 
-  const [status, body] = await attainmentsToSisu('entries', request)
+  const [status, body] = await send(['entry-1'])
 
   assert.equal(status, 400)
   assert.equal(typeof body.message, 'string', 'the caller destructures the body on every path')
-  const errorUpdate = updates.find((u) => u.values.errors)
-  assert.ok(errorUpdate, 'the violation should be recorded against the entry')
-  assert.equal(errorUpdate.options.where.id, ENTRY.id)
+  const refused = await stateOf('entry-1')
+  assert.equal(refused.sendState, 'REJECTED')
+  assert.match(JSON.stringify(refused.errors), /\{bad\}/)
 })
 
-const refusal = (id) => JSON.stringify({ failingIds: [id], violations: { [id]: [{ messageTemplate: '{bad}' }] } })
-
-/**
- * The retry sends what Sisu did not refuse, and Sisu may refuse that too. Recording it is what
- * separates a rejection from a send that never got an answer: the entry would otherwise keep the
- * ATTEMPTED that `send` set before the POST, which callers read as an outcome Sisu never gave.
- */
+// The retry sends what Sisu did not refuse, and Sisu may refuse that too
 test('records a rejection from the retry send too', async () => {
-  rows = [ENTRY, SECOND_ENTRY]
-  respond = (req, res) => {
-    res.writeHead(400, { 'content-type': 'application/json' })
-    res.end(refusal(posts === 1 ? ENTRY.id : SECOND_ENTRY.id))
-  }
+  await entry('entry-1')
+  await entry('entry-2')
+  respond(() => refusing(sends().length === 1 ? 'entry-1' : 'entry-2'))
 
-  const [status] = await attainmentsToSisu('entries', { ...request, body: { entryIds: [ENTRY.id, SECOND_ENTRY.id] } })
+  const [status] = await send(['entry-1', 'entry-2'])
 
   assert.equal(status, 400)
-  assert.equal(posts, 2, 'the entry Sisu did not name should be sent a second time')
-  const rejected = updates.filter((u) => u.values.sendState === 'REJECTED').map((u) => u.options.where.id)
-  assert.deepEqual(rejected.sort(), [ENTRY.id, SECOND_ENTRY.id])
+  assert.equal(sends().length, 2, 'the entry Sisu did not name is sent a second time')
+  assert.equal((await stateOf('entry-1')).sendState, 'REJECTED')
+  assert.equal((await stateOf('entry-2')).sendState, 'REJECTED')
 })
 
+test('sends an entry Sisu refused again, but not one it accepted', async () => {
+  await entry('entry-1')
+  await entry('entry-2')
+  respond(() => sends().length === 1 && refusing('entry-1'))
+  await send(['entry-1', 'entry-2'])
+  importer.requests = []
+
+  await send(['entry-1', 'entry-2'])
+
+  assert.deepEqual(
+    sends().map(({ body }) => body.map(({ id }) => id)),
+    [['entry-1']]
+  )
+})
+
+// Node 19+ turns on keepAlive for the global agent, which reuses sockets the importer may
+// already have closed. config/httpAgents.js opts back out.
 test('opens a fresh connection per request rather than pooling', async () => {
-  // Node 19+ turns on keepAlive for the global agent, which reuses sockets the
-  // importer may already have closed. config/httpAgents.js opts back out.
-  await attainmentsToSisu('entries', request)
-  await attainmentsToSisu('entries', request)
+  await entry('entry-1')
+  const sockets = new Set()
+  const answer = importer.handle
+  importer.handle = (req, res) => {
+    if (req.url === SEND_PATH) sockets.add(req.socket)
+    answer(req, res)
+  }
 
-  assert.equal(posts, 2)
-  assert.equal(connections.size, 2, 'each POST should use its own connection')
-})
+  await send(['entry-1'])
+  await db.entries.update({ sent: null }, { where: { id: 'entry-1' } })
+  await send(['entry-1'])
 
-test('names the grader as the acceptor of an erilliskirjaus', async () => {
-  rows = [{ ...ENTRY, verifierPersonId: 'grader-1', studyRightId: 'sr-1' }]
-
-  await attainmentsToSisu('extra_entries', { ...request, body: { extraEntryIds: [ENTRY.id] } })
-
-  assert.deepEqual(bodies[0][0].acceptorPersons, [
-    { roleUrn: 'urn:code:attainment-acceptor-type:approved-by', personId: 'grader-1' }
-  ])
+  assert.equal(sends().length, 2)
+  assert.equal(sockets.size, 2, 'each POST uses its own connection')
 })

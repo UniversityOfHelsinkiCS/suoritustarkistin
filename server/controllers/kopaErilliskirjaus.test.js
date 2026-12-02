@@ -136,6 +136,8 @@ test('a KOPA course filled from Sisu takes an erilliskirjaus all the way to Sisu
   })
   assert.equal(reported.status, 200, JSON.stringify(reported.body))
   const extraEntry = await db.extra_entries.findOne({ include: ['rawEntry'] })
+  const grader = await db.users.findOne({ where: { employeeId: EMPLOYEE.employeeNumber } })
+  assert.equal(extraEntry.rawEntry.graderId, grader.id)
   assert.equal(extraEntry.rawEntry.reporterId, kopa.id)
 
   // Sending it

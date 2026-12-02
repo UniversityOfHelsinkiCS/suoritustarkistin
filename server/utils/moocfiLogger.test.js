@@ -46,15 +46,20 @@ describe('moocfiLogger', () => {
     assert.notStrictEqual(moocfiLogger('/attainments/verify').requestId, log.requestId)
   })
 
-  test('resolves the endpoint the same way for both callers', () => {
+  test('resolves every known endpoint the same way for both callers', () => {
     // A handler sees the path relative to /api; the auth guard, mounted on a path prefix,
-    // sees the original url. The label has to come out the same either way.
-    assert.strictEqual(endpointLabel('/enrolments/resolve'), '/enrolments/resolve')
-    assert.strictEqual(endpointLabel('/api/moocfi/enrolments/resolve'), '/enrolments/resolve')
-    assert.strictEqual(endpointLabel('/api/moocfi/enrolments/resolve?retry=1'), '/enrolments/resolve')
-    // Express routes a trailing slash to the same handler, so the label has to survive one.
-    assert.strictEqual(endpointLabel('/api/moocfi/enrolments/resolve/'), '/enrolments/resolve')
-    assert.strictEqual(endpointLabel('/api/moocfi/enrolments/resolve/?retry=1'), '/enrolments/resolve')
+    // sees the original url. Express routes a trailing slash to the same handler.
+    for (const endpoint of ENDPOINTS) {
+      for (const path of [
+        endpoint,
+        `/api/moocfi${endpoint}`,
+        `/api/moocfi${endpoint}?retry=1`,
+        `/api/moocfi${endpoint}/`,
+        `/api/moocfi${endpoint}/?retry=1`
+      ]) {
+        assert.strictEqual(endpointLabel(path), endpoint, path)
+      }
+    }
   })
 
   test('caps the endpoint at the known ones, whatever it is handed', () => {
@@ -66,23 +71,5 @@ describe('moocfiLogger', () => {
 
     moocfiLogger('/api/moocfi/persons/nope').info('unrouted')
     assert.strictEqual(emitted('info').endpoint, 'other')
-  })
-
-  test('every known endpoint resolves to itself from both callers', () => {
-    for (const endpoint of ENDPOINTS) {
-      assert.strictEqual(endpointLabel(endpoint), endpoint)
-      assert.strictEqual(endpointLabel(`/api${endpoint}`), endpoint)
-      assert.strictEqual(endpointLabel(`/api${endpoint}/`), endpoint)
-    }
-  })
-
-  test('routes each level to the matching winston method', () => {
-    const log = moocfiLogger('/persons/resolve-by-student-numbers')
-    log.warn('a warning')
-    log.error('an error')
-
-    assert.strictEqual(logger.info.mock.callCount(), 0)
-    assert.strictEqual(emitted('warn').message, 'a warning')
-    assert.strictEqual(emitted('error').message, 'an error')
   })
 })

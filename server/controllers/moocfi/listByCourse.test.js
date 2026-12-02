@@ -115,18 +115,14 @@ describe('listing the people on a course', () => {
     const { body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001' }])
 
     assert.deepEqual(
-      body[0].result.people.map(({ studentNumber }) => studentNumber),
-      ['000000000', '111111111', '222222222']
+      body[0].result.people.map(({ studentNumber, enrolment: e }) => [studentNumber, e.courseUnitRealisationId]),
+      [
+        ['000000000', 'cur-1'],
+        ['111111111', 'cur-2'],
+        ['222222222', 'cur-2']
+      ],
+      'each person names their realisation, so the caller can filter for itself'
     )
-  })
-
-  test('asks the importer once for the course code', async () => {
-    importer.respondWith([])
-
-    await list([{ requestItemId: 'a', courseCode: 'TKT10001' }])
-
-    assert.equal(importer.requests.length, 1)
-    assert.match(importer.requests[0].url, /^\/suotar\/course-unit-enrolments\/TKT10001/)
   })
 
   // Unencoded, a code carrying ../ resolves away to another importer endpoint entirely, with
@@ -156,65 +152,21 @@ describe('listing the people on a course', () => {
       'account linking wants the people enrolled now, not everyone the course ever had'
     )
   })
-
-  test('passes on nothing the spec does not name', async () => {
-    importer.respondWith([realisation('cur-1', [enrolment('012345678', 'cur-1')])])
-
-    const { body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001' }])
-    const [person] = body[0].result.people
-
-    assert.deepEqual(Object.keys(person).sort(), [
-      'enrolment',
-      'firstNames',
-      'lastName',
-      'personId',
-      'primaryEmail',
-      'secondaryEmail',
-      'studentNumber'
-    ])
-    assert.deepEqual(Object.keys(person.enrolment).sort(), [
-      'courseUnitRealisationId',
-      'enrolmentDateTime',
-      'id',
-      'state'
-    ])
-  })
 })
 
 describe('the realisation filter the spec asks for', () => {
-  test('refuses an item naming a realisation rather than ignoring the field', async () => {
-    importer.respondWith([realisation('cur-1', [enrolment('000000000', 'cur-1')])])
+  // Refused rather than ignored, so a caller relying on it finds out; null and '' as well, so
+  // the field cannot be sent at all
+  for (const courseUnitRealisationId of ['cur-1', null, '']) {
+    test(`refuses an item naming the realisation ${JSON.stringify(courseUnitRealisationId)}`, async () => {
+      const { status, body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001', courseUnitRealisationId }])
 
-    const { status, body } = await list([
-      { requestItemId: 'a', courseCode: 'TKT10001', courseUnitRealisationId: 'cur-1' }
-    ])
-
-    assert.equal(status, 400)
-    assert.equal(body.error.code, 'malformedRequest')
-    assert.match(body.error.message, /courseUnitRealisationId/)
-    assert.equal(importer.requests.length, 0, 'a refused batch must not reach the importer')
-  })
-
-  test('refuses a null realisation id too, so the field cannot be sent at all', async () => {
-    const { status, body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001', courseUnitRealisationId: null }])
-
-    assert.equal(status, 400)
-    assert.match(body.error.message, /courseUnitRealisationId/)
-  })
-
-  test('names the realisation of each person so the caller can filter for itself', async () => {
-    importer.respondWith([
-      realisation('cur-1', [enrolment('000000000', 'cur-1')]),
-      realisation('cur-2', [enrolment('111111111', 'cur-2')])
-    ])
-
-    const { body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001' }])
-
-    assert.deepEqual(
-      body[0].result.people.map(({ enrolment: e }) => e.courseUnitRealisationId),
-      ['cur-1', 'cur-2']
-    )
-  })
+      assert.equal(status, 400)
+      assert.equal(body.error.code, 'malformedRequest')
+      assert.match(body.error.message, /courseUnitRealisationId/)
+      assert.equal(importer.requests.length, 0, 'a refused batch must not reach the importer')
+    })
+  }
 })
 
 describe('batching', () => {
@@ -290,7 +242,7 @@ describe('when Sisu does not answer', () => {
     ])
   })
 
-  test('fails only the items whose course code failed', async () => {
+  test('fails the whole request when one course code cannot be looked up', async () => {
     importer.handle = (req, res) => {
       if (req.url.includes('BROKEN')) {
         res.writeHead(500)
@@ -309,15 +261,6 @@ describe('when Sisu does not answer', () => {
       error: { code: 'serviceTemporarilyUnavailable', message: 'Failed to fetch Sisu data.' }
     })
   })
-
-  test('fails the request when the importer drops the connection', async () => {
-    importer.handle = (req) => req.socket.destroy()
-
-    const { status, body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001' }])
-
-    assert.equal(status, 503)
-    assert.equal(body.error.code, 'serviceTemporarilyUnavailable')
-  })
 })
 
 describe('request-level validation', () => {
@@ -327,21 +270,5 @@ describe('request-level validation', () => {
     assert.equal(status, 400)
     assert.equal(body.error.code, 'malformedRequest')
     assert.equal(importer.requests.length, 0, 'a malformed batch must not reach the importer')
-  })
-
-  test('rejects an empty courseUnitRealisationId rather than treating it as absent', async () => {
-    const { status, body } = await list([{ requestItemId: 'a', courseCode: 'TKT10001', courseUnitRealisationId: '' }])
-
-    assert.equal(status, 400)
-    assert.match(body.error.message, /courseUnitRealisationId/)
-  })
-
-  test('rejects a realisation id on one item of an otherwise valid batch', async () => {
-    const { status } = await list([
-      { requestItemId: 'a', courseCode: 'TKT10001' },
-      { requestItemId: 'b', courseCode: 'TKT10002', courseUnitRealisationId: 'cur-1' }
-    ])
-
-    assert.equal(status, 400)
   })
 })

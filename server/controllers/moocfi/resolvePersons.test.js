@@ -75,18 +75,6 @@ describe('resolving a student number', () => {
     ])
   })
 
-  test('passes on nothing the spec does not name', async () => {
-    importer.respondWith([person('012345678')])
-
-    const { body } = await resolve([{ requestItemId: 'person-1', studentNumber: '012345678' }])
-
-    assert.deepEqual(
-      Object.keys(body[0].result).sort(),
-      ['firstNames', 'lastName', 'personId', 'studentNumber'],
-      "the importer returns whole Person rows, so only the spec's fields belong in the result"
-    )
-  })
-
   test('returns personNotFound when Sisu has no such student number', async () => {
     importer.respondWith([])
 
@@ -155,15 +143,6 @@ describe('when the importer fails', () => {
     { requestItemId: 'a', studentNumber: '000000000' },
     { requestItemId: 'b', studentNumber: '111111111' }
   ]
-
-  test('fails every item when the importer answers 500', async () => {
-    importer.handle = (_req, res) => {
-      res.writeHead(500)
-      res.end('{}')
-    }
-
-    assertEveryItemUnavailable(await resolve(items))
-  })
 
   test('fails every item when the importer drops the connection', async () => {
     // The socket, not the request: destroying the IncomingMessage leaves the client

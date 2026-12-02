@@ -9,12 +9,34 @@ const {
   connectDatabase,
   disconnectDatabase,
   truncateDatabase,
+  importer,
+  startImporter,
+  stopImporter,
   startFullApp,
   stopApp,
   request
 } = require('../test/helpers')
 
 const db = require('@server/models')
+const fixtures = require('../../e2e-importer/data.json')
+
+const STUDENT = fixtures.students.find(({ studentNumber }) => studentNumber === '015448314')
+
+// Enough of Sisu for a report to be processed: the student resolves and, with no enrolment,
+// the completion waits in enrolment limbo
+const answerImporter = () =>
+  importer.respondByPath({
+    '/students': [STUDENT],
+    '/employees': (req) =>
+      fixtures.employees.map((employee) => ({ ...employee, employeeNumber: req.url.split('/').pop() })),
+    // One row per pair asked about, as importer-db-api answers
+    '/suotar/enrolments': (req) => req.parsedBody.map(({ personId, code }) => ({ personId, code, enrolments: [] })),
+    '/suotar/study-rights': [],
+    '/suotar/study-rights-by-person': [],
+    '/suotar/attainments': [],
+    '/suotar/course-units': {},
+    '/grades': fixtures.grades
+  })
 
 const headersFor = ({ employeeId, uid }) => ({ employeenumber: employeeId, uid, givenname: uid, sn: uid })
 
@@ -34,14 +56,17 @@ let outsider
 
 before(async () => {
   await connectDatabase()
+  await startImporter()
   await startFullApp()
 })
 after(async () => {
   await stopApp()
+  await stopImporter()
   await disconnectDatabase()
 })
 beforeEach(async () => {
   await truncateDatabase()
+  answerImporter()
   kopa = await db.users.create({ name: 'kopa', uid: 'kopa', employeeId: '7001', isKopa: true })
   grader = await db.users.create({ name: 'grader', uid: 'grader', employeeId: '7002', isGrader: true })
   kopaGrader = await db.users.create({ name: 'kopagrader', uid: 'kopagrader', employeeId: '7003', isGrader: true })
@@ -118,15 +143,14 @@ describe('choosing the grader of a report', () => {
         courseId,
         graderId: grader.employeeId,
         date: new Date(),
-        data: [{ studentId: '011000002', grade: '3', course: rowCourse }]
+        data: [{ studentId: STUDENT.studentNumber, grade: '3', course: rowCourse }]
       }
     })
   }
 
-  // Past the grader check the report goes on to the importer, so any status but 403 is a pass
   test('a KOPA user may name a grader of the KOPA course', async () => {
-    const { status } = await report(kopa, kopaGrader, 'TKT90001')
-    assert.notEqual(status, 403)
+    const { status, body } = await report(kopa, kopaGrader, 'TKT90001')
+    assert.equal(status, 200, JSON.stringify(body))
   })
 
   test('a KOPA user may not name that grader on a course that is not KOPA', async () => {
@@ -146,7 +170,7 @@ describe('choosing the grader of a report', () => {
 
   test('a plain grader may name only themselves', async () => {
     assert.equal((await report(grader, kopaGrader, 'TKT90003')).status, 403)
-    assert.notEqual((await report(grader, grader, 'TKT90003')).status, 403)
+    assert.equal((await report(grader, grader, 'TKT90003')).status, 200)
   })
 })
 
@@ -233,19 +257,18 @@ describe('the credit range of a KOPA course', () => {
       body: {
         courseId,
         graderId: kopaGrader.employeeId,
-        data: [{ studentId: '011000002', grade: '3', credits, course: '' }]
+        data: [{ studentId: STUDENT.studentNumber, grade: '3', credits, course: '' }]
       }
     })
   }
 
-  // Past the range check the report goes on to the importer, which is not running here
   test('lets a report through with credits inside it', async () => {
-    const { body } = await reportCredits('7,5')
-    assert.doesNotMatch(JSON.stringify(body), /outside/)
+    const { status, body } = await reportCredits('7,5')
+    assert.equal(status, 200, JSON.stringify(body))
   })
 
   test('refuses a report with credits outside it', async () => {
     const { body } = await reportCredits('12')
-    assert.match(body.error, /12 credits for 011000002 is outside the 1–10 credits of TKT90001/)
+    assert.match(body.error, /12 credits for 015448314 is outside the 1–10 credits of TKT90001/)
   })
 })

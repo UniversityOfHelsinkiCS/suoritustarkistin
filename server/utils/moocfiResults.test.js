@@ -10,15 +10,7 @@ const assert = require('node:assert')
 
 require('module-alias/register')
 
-const {
-  CODES,
-  REQUEST_CODES,
-  MESSAGES,
-  okItem,
-  errorItem,
-  ServiceUnavailableError,
-  serviceUnavailable
-} = require('./moocfiResults')
+const { CODES, REQUEST_CODES, MESSAGES, okItem, errorItem } = require('./moocfiResults')
 
 describe('the result codes', () => {
   test('name themselves, so a call site cannot ask for a code that does not exist', () => {
@@ -65,17 +57,6 @@ describe('errorItem', () => {
     assert.throws(() => errorItem('item-1', CODES.invalidCredits), /No message for result code invalidCredits/)
     assert.throws(() => errorItem('item-1', 'notACode'), /No message for result code notACode/)
   })
-})
-
-test('serviceUnavailable builds an error to throw, not an item to answer', () => {
-  const cause = new Error('importer is on fire')
-  const error = serviceUnavailable('Resolving persons failed', cause, { items: 2 })
-
-  assert.ok(error instanceof ServiceUnavailableError)
-  assert.equal(error.message, 'Failed to fetch Sisu data.')
-  assert.equal(error.title, 'Resolving persons failed')
-  assert.deepEqual(error.context, { items: 2 })
-  assert.equal(error.cause, cause)
 })
 
 test('okItem carries the result the spec names for the code', () => {

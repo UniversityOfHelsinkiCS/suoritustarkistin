@@ -15,11 +15,7 @@ const {
 
 const db = require('@server/models')
 const logger = require('@server/utils/logger')
-const fixtures = require('../../e2e-importer/data.json')
 const { peopleOf, toGraderCandidates } = require('@server/utils/graderCandidates')
-
-const STUDENT = fixtures.students.find(({ studentNumber }) => studentNumber === '015448314')
-const EMPLOYEE = fixtures.employees.find(({ employeeNumber }) => employeeNumber === '9111111')
 
 const ROLE = 'urn:code:course-unit-realisation-responsibility-info-type:'
 
@@ -251,15 +247,13 @@ describe('a new grader saved with a course', () => {
 
 describe('a grader without roles', () => {
   let teacher
-  let kopaCourse
 
   beforeEach(async () => {
-    const { body } = await asAdmin('POST', '/api/courses', {
+    await asAdmin('POST', '/api/courses', {
       ...course('TKT90001', { isKopa: true }),
       graders: [],
       newGraders: [newGrader('hy-hlo-teacher')]
     })
-    kopaCourse = body[0]
     teacher = await db.users.findOne({ where: { employeeId: '9111111' } })
   })
 
@@ -289,36 +283,5 @@ describe('a grader without roles', () => {
       body.map(({ uid }) => uid),
       ['teacher']
     )
-  })
-
-  test('can be named by a KOPA user as the acceptor of an erilliskirjaus', async () => {
-    importer.respondByPath({
-      '/students': [STUDENT],
-      '/employees': [EMPLOYEE],
-      // The report has no plain entries, but processing them still asks
-      '/suotar/enrolments': [],
-      '/suotar/study-rights': [],
-      '/suotar/study-rights-by-person': fixtures.studyRightsByPeron.filter(({ personId }) => personId === STUDENT.id),
-      '/suotar/course-units': {
-        TKT90001: [{ id: 'cu-TKT90001', code: 'TKT90001', validityPeriod: { startDate: '2020-08-01' } }]
-      },
-      '/grades': fixtures.grades
-    })
-
-    const { status, body } = await request('POST', '/api/sis_raw_entries', {
-      headers: headersFor(kopa),
-      body: {
-        courseId: kopaCourse.id,
-        graderId: teacher.employeeId,
-        date: new Date(),
-        data: [{ studentId: STUDENT.studentNumber, grade: '4', course: '', isExtra: true }]
-      }
-    })
-
-    assert.equal(status, 200, JSON.stringify(body))
-    const extraEntry = await db.extra_entries.findOne({ include: ['rawEntry'] })
-    assert.equal(extraEntry.verifierPersonId, EMPLOYEE.id)
-    assert.equal(extraEntry.rawEntry.graderId, teacher.id)
-    assert.equal(extraEntry.rawEntry.reporterId, kopa.id)
   })
 })

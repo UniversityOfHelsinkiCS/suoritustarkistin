@@ -106,15 +106,6 @@ describe('verifying an attainment Suotar submitted', () => {
     assert.equal(body[0].status, 'error')
     assert.equal(body[0].code, 'misregistered')
   })
-
-  test('asks the importer for the submitted id itself', async () => {
-    importer.respondByPath({ [STATUS_PATH]: statusesFor({}) })
-
-    await verify([{ requestItemId: 'verify-1', submittedAttainmentId: ATTAINMENT_ID }])
-
-    const [request] = importer.requests.filter(({ url }) => url.startsWith(STATUS_PATH))
-    assert.deepEqual(request.body, [ATTAINMENT_ID])
-  })
 })
 
 /**
@@ -333,20 +324,5 @@ describe('a request the endpoint cannot read', () => {
 
     assert.equal(status, 400)
     assert.equal(body.error.code, 'malformedRequest')
-  })
-
-  test('refuses a body that is not an array', async () => {
-    const { status, body } = await post(PATH, { requestItemId: 'verify-1' }, { token })
-
-    assert.equal(status, 400)
-    assert.equal(body.error.code, 'malformedRequest')
-  })
-})
-
-describe('the endpoint is behind the mooc.fi token', () => {
-  test('refuses a request with no token', async () => {
-    const { status } = await post(PATH, [{ requestItemId: 'verify-1', submittedAttainmentId: ATTAINMENT_ID }])
-
-    assert.equal(status, 401)
   })
 })

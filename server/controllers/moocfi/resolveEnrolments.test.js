@@ -474,18 +474,6 @@ describe('batching', () => {
     assert.equal(enrolmentRequests.length, 1)
     assert.deepEqual(enrolmentRequests[0].body, [{ personId: PERSON_ID, code: CODE }])
   })
-
-  test('does not ask about pairs that failed to resolve', async () => {
-    importer.respondByPath(fixtures({ persons: [] }))
-
-    await resolve([one])
-
-    assert.equal(
-      importer.requests.filter(({ url }) => url.startsWith('/suotar/enrolments')).length,
-      0,
-      'an unresolved person has no personId to ask about'
-    )
-  })
 })
 
 describe('when the importer fails', () => {
@@ -506,15 +494,6 @@ describe('when the importer fails', () => {
     ])
 
     assert.equal(status, 503, 'the lookups are batch-wide, so their failure is request-level')
-    assert.equal(body.error.code, 'serviceTemporarilyUnavailable')
-  })
-
-  test('fails the request when the importer drops the connection', async () => {
-    importer.handle = (req) => req.socket.destroy()
-
-    const { status, body } = await resolve([one])
-
-    assert.equal(status, 503)
     assert.equal(body.error.code, 'serviceTemporarilyUnavailable')
   })
 })

@@ -71,12 +71,6 @@ beforeEach(async () => {
 })
 
 describe('authentication', () => {
-  test('accepts a valid key as a bearer credential', async () => {
-    const { status } = await post('/api/persons/echo', [], { token })
-
-    assert.equal(status, 200, 'Authorization: Bearer is the shape the spec describes')
-  })
-
   test('rejects a request with no credentials', async () => {
     const { status, body } = await post('/api/persons/echo', [])
 

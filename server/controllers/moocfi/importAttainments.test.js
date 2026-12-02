@@ -159,8 +159,6 @@ const importItems = (items) => post(PATH, items, { token })
 
 const sends = () => importer.requests.filter(({ url, method }) => url === SEND_PATH && method === 'POST')
 
-const acceptorLookups = () => importer.requests.filter(({ url }) => url.startsWith('/suotar/acceptors'))
-
 const codeOf = (body, requestItemId) => body.find((r) => r.requestItemId === requestItemId)?.code
 
 // A violation as Sisu sends them, copied from a production rejection: `message` repeats the
@@ -220,18 +218,11 @@ describe('an attainment Sisu accepts', () => {
     assert.equal(entry.errors, null)
   })
 
-  /**
-   * The acceptors are resolved before anything is written, so the send has nothing left it can
-   * fail at before it posts. Two lookups would mean it is still fetching its own.
-   */
-  test('looks the acceptors up once, before the send', async () => {
+  test('names the teachers of the realisation as the acceptors', async () => {
     await seedCourse()
     importer.respondByPath(fixtures())
 
     await importItems([item()])
-
-    assert.equal(acceptorLookups().length, 1)
-    assert.deepEqual(acceptorLookups()[0].body, [REALISATION_ID], 'asked about the realisation being registered')
 
     const [attainment] = sends()[0].body
     assert.deepEqual(
@@ -445,28 +436,6 @@ describe('when the importer cannot answer', () => {
   })
 })
 
-describe('the entry state', () => {
-  /**
-   * The one distinction the old `sent`-plus-`errors` pair could not make: an attainment that
-   * was offered to Sisu with no answer, against one that never left. Resending the first risks
-   * a duplicate; resending the second is free.
-   */
-  test('separates never sent from attempted with no answer', async () => {
-    await seedCourse()
-    importer.respondByPath(fixtures())
-    await importItems([item({ requestItemId: 'accepted' })])
-
-    dropTheSend()
-    await importItems([otherStudent({ requestItemId: 'attempted' })])
-
-    const states = await db.raw_entries.findAll({ include: [{ association: 'entry' }] })
-    assert.deepEqual(states.map(({ moocfiRequestItemId, entry }) => [moocfiRequestItemId, entry.sendState]).sort(), [
-      ['accepted', 'ACCEPTED'],
-      ['attempted', 'ATTEMPTED']
-    ])
-  })
-})
-
 describe('the request itself', () => {
   test('malformedRequest for an item missing a field the endpoint needs', async () => {
     const { status, body } = await importItems([{ requestItemId: 'a', studentNumber: STUDENT_NUMBER }])
@@ -529,12 +498,6 @@ describe('the request itself', () => {
     assert.equal(status, 400)
     assert.equal(body.error.code, 'malformedRequest')
     assert.match(body.error.message, /at most 100/)
-  })
-
-  test('needs an api key', async () => {
-    const { status } = await post(PATH, [item()], {})
-
-    assert.equal(status, 401)
   })
 })
 

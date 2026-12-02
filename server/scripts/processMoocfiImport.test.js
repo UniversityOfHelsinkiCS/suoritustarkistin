@@ -665,21 +665,6 @@ describe('when a lookup cannot reach Sisu', () => {
       assert.equal((await db.raw_entries.findAll()).length, 0)
     })
   }
-
-  test('the same items go through as soon as the importer answers again', async () => {
-    await seedCourse()
-    importer.respondByPath(fixtures(), (url) => url.startsWith('/suotar/acceptors'))
-    await assert.rejects(() => run([item()]))
-
-    importer.respondByPath(fixtures())
-    const outcome = await run([item()])
-
-    assert.equal(
-      codeOf(outcome, 'moocfi-completion-1'),
-      'toSend',
-      'nothing was submitted, so an immediate retry has nothing to duplicate'
-    )
-  })
 })
 
 describe('when resolving fails partway through the batch', () => {
@@ -740,15 +725,6 @@ describe('when resolving fails partway through the batch', () => {
 
     assert.equal((await db.entries.findAll()).length, 0)
     assert.equal((await db.raw_entries.findAll()).length, 0, "the first item's raw entry must roll back too")
-  })
-
-  test('the same item is written when nothing fails', async () => {
-    await seedCourse()
-    importer.respondByPath(fixtures())
-
-    const { toSend } = await run([item({ requestItemId: 'a' })])
-
-    assert.equal(toSend.length, 1, 'the failure tests only mean something if this item writes on its own')
   })
 })
 

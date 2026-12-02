@@ -203,12 +203,13 @@ export default ({ extra, parseCSV }) => {
   const selectedCourse = courses.find((course) => course.id === newRawEntries.courseId)
   const graderOptions = formatGradersForSelection(availableGraders(user, graders, selectedCourse))
 
-  // Switching courses can make the chosen grader unavailable to a KOPA user
+  // Switching courses can make the chosen grader unavailable to a KOPA user.
+  // Graders load after mount: checking against the empty list would drop the logged-in default.
   useEffect(() => {
-    if (!newRawEntries.graderId) return
+    if (!newRawEntries.graderId || !graders.length) return
     if (!graderOptions.some(({ value }) => value === newRawEntries.graderId))
       dispatch(setNewRawEntriesAction({ ...newRawEntries, graderId: undefined }))
-  }, [newRawEntries.courseId])
+  }, [newRawEntries.courseId, graders])
 
   return (
     <>

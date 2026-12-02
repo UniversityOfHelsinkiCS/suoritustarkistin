@@ -63,6 +63,12 @@ describe('Permissions', () => {
     cy.logout()
   })
 
+  it('Grader is the default grader on a fresh page load', () => {
+    cy.login('grader').visit('/')
+    cy.get('[data-cy=grader-selection] input').should('have.value', 'grader')
+    cy.logout()
+  })
+
   it('Grader should not be able to see reports where they are not graders', () => {
     cy.login('grader').visit('')
     cy.get('[data-cy=nav-reports]').click()

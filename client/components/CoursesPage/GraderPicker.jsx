@@ -1,3 +1,4 @@
+import { errorText } from '@client/components/CoursesPage/sisuCourse'
 import { callApi } from '@client/utils/apiConnection'
 import { Alert, Autocomplete, Box, Stack, TextField, Typography } from '@mui/material'
 import * as _ from 'lodash'
@@ -66,33 +67,53 @@ const selectOptions = (data, options) => ({
 export const useGraderCandidates = () => {
   const [fetched, setFetched] = useState({})
 
+  // The previous list stays until the new one arrives, or picked graders would vanish meanwhile
   const fetchCandidates = async (courseCode) => {
+    setFetched((current) => ({ ...current, pending: true, error: undefined }))
     try {
       const { data: candidates } = await callApi(`/courses/${encodeURIComponent(courseCode)}/responsibles`)
       setFetched({ courseCode, candidates })
     } catch (e) {
-      setFetched({ courseCode, error: String(e.response?.data?.error ?? e.response?.data ?? e.message) })
+      setFetched({ courseCode, error: errorText(e) })
     }
   }
 
   return { ...fetched, fetchCandidates }
 }
 
-const fetchedText = ({ candidates, courseCode }) => {
+const PICK_GRADERS = 'Choose who grades this course in Suotar'
+
+const fetchedText = ({ pending, candidates, courseCode }, needsPick) => {
+  if (pending) return 'Fetching responsible persons from Sisu…'
   if (!candidates) return null
-  if (!candidates.length) return `No responsible persons found in Sisu for ${courseCode}`
-  return `${candidates.length} responsible persons found in Sisu`
+  const found = candidates.length
+    ? `${candidates.length} responsible persons found in Sisu`
+    : `No responsible persons found in Sisu for ${courseCode}`
+  return needsPick ? `${found}. ${PICK_GRADERS}` : found
 }
 
-export default ({ dataCy, label, required, helperText, users, fetched, data, setData }) => {
+// Kept on hover; while typing in the field the usual focus colour takes over
+const highlight = {
+  '& .MuiOutlinedInput-root:not(.Mui-focused) .MuiOutlinedInput-notchedOutline': {
+    borderColor: 'warning.main',
+    borderWidth: 2
+  },
+  '& .MuiInputLabel-root:not(.Mui-focused), & .MuiFormHelperText-root': { color: 'warning.dark' }
+}
+
+export default ({ dataCy, label, required, helperText, users, fetched, data, setData, disabled }) => {
   const options = graderOptions(users, fetched.candidates, data.newGraders)
+  // Sisu cannot say who grades in Suotar, so after a fetch an empty picker asks for a choice
+  const needsPick = Boolean(fetched.candidates && !fetched.pending && !data.graders.length && !data.newGraders.length)
 
   return (
     <Stack spacing={1}>
       <Autocomplete
         multiple
         disableCloseOnSelect
+        disabled={disabled || fetched.pending}
         data-cy={dataCy}
+        data-needs-pick={needsPick || undefined}
         options={options}
         groupBy={fetched.candidates?.length ? (option) => option.group : undefined}
         getOptionLabel={(option) => option.text}
@@ -115,7 +136,13 @@ export default ({ dataCy, label, required, helperText, users, fetched, data, set
           </li>
         )}
         renderInput={(params) => (
-          <TextField {...params} label={label} required={required} helperText={fetchedText(fetched) || helperText} />
+          <TextField
+            {...params}
+            label={label}
+            required={required}
+            helperText={fetchedText(fetched, needsPick) || helperText}
+            sx={needsPick ? highlight : undefined}
+          />
         )}
       />
       {fetched.error ? <Alert severity="error">Fetching the graders failed: {fetched.error}</Alert> : null}

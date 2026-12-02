@@ -93,9 +93,11 @@ export default ({ course, close }) => {
             data-cy="fetch-graders"
             variant="outlined"
             startIcon={<RefreshIcon />}
+            loading={Boolean(fetchedGraders.pending)}
+            loadingPosition="start"
             onClick={() => fetchCandidates(course.courseCode)}
           >
-            Fetch course graders
+            {fetchedGraders.pending ? 'Fetching…' : 'Fetch course graders'}
           </Button>
         </Box>
         {isAdmin ? (
@@ -184,7 +186,7 @@ export default ({ course, close }) => {
             data-cy="edit-course-confirm"
             variant="contained"
             color="success"
-            disabled={!isValidCourse(data)}
+            disabled={!isValidCourse(data) || Boolean(fetchedGraders.pending)}
             onClick={handleSubmit}
           >
             Save

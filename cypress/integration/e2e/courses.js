@@ -78,6 +78,11 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-grader]').should('contain', '4 responsible persons found in Sisu')
     cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
 
+    // With nobody picked, the picker asks for a choice until someone is
+    cy.get('[data-cy=add-course-grader]')
+      .should('have.attr', 'data-needs-pick')
+      .and('contain', 'Choose who grades this course in Suotar')
+
     // The responsible persons come first in the picker, each with their roles
     picker().click()
     cy.contains('.MuiAutocomplete-groupLabel', 'Responsible persons in Sisu')
@@ -85,6 +90,9 @@ describe('Creating and assigning courses work', function () {
     option('Erkki External').should('have.attr', 'aria-disabled', 'true')
     option('Gunnar Grader').should('contain', 'responsible-teacher').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'Gunnar Grader')
+    cy.get('[data-cy=add-course-grader]')
+      .should('not.have.attr', 'data-needs-pick')
+      .and('not.contain', 'Choose who grades this course in Suotar')
 
     // The list stays open through picking and unpicking
     option('Tiina Teacher').click()
@@ -124,7 +132,7 @@ describe('Creating and assigning courses work', function () {
     cy.logout()
   })
 
-  it('Admin fills a new course from Sisu by its code, keeping what was typed', () => {
+  it('Admin fills a new course from Sisu by its code, replacing what was typed', () => {
     cy.login('admin').visit('')
     cy.toggleAdminMode()
     cy.get('[data-cy=nav-courses]').click()
@@ -135,7 +143,7 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=fetch-from-sisu]').click()
 
     cy.get('[data-cy=add-course-name] input').should('have.value', 'Tietokantojen perusteet')
-    cy.get('[data-cy=add-course-language] input').should('have.value', 'en')
+    cy.get('[data-cy=add-course-language] input').should('have.value', 'fi')
     cy.get('[data-cy=add-course-credits] input').should('have.value', '5')
     cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-0-5')
     cy.get('[data-cy=add-course-grader]').should('contain', 'responsible persons found in Sisu')

@@ -295,9 +295,12 @@ const deleteCourse = async (req, res, next) => {
   }
 }
 
+// Someone is waiting on these in the course form
+const LOOKUP_TIMEOUT = 15_000
+
 const getCourseResponsibles = async (req, res, next) => {
   try {
-    res.send(await getGraderCandidates(await getResponsibles(req.params.courseCode)))
+    res.send(await getGraderCandidates(await getResponsibles(req.params.courseCode, { timeout: LOOKUP_TIMEOUT })))
   } catch (e) {
     next(e)
   }
@@ -306,7 +309,7 @@ const getCourseResponsibles = async (req, res, next) => {
 const getSisuCourse = async (req, res, next) => {
   try {
     const { courseCode } = req.params
-    const courseUnit = currentVersion((await getCourseUnits([courseCode]))?.[courseCode])
+    const courseUnit = currentVersion((await getCourseUnits([courseCode], { timeout: LOOKUP_TIMEOUT }))?.[courseCode])
     if (!courseUnit) return res.status(404).json({ error: `${courseCode} was not found in Sisu` })
     res.send(toCourseFields(courseUnit))
   } catch (e) {

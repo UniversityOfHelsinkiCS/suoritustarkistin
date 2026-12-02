@@ -7,6 +7,7 @@ const IMPORTER_POST_RETRY_LIMIT = 3
 
 const handleImporterApiErrors = (e) => {
   if (e.code === 'EAI_AGAIN') throw new Error('Network error. Reload the page and try again')
+  if (e.code === 'ECONNABORTED' || e.code === 'ETIMEDOUT') throw new Error('The importer did not answer in time')
   if (!e.response) throw new Error(`Importer request failed: ${e.code || e.message}`)
 
   const { data } = e.response
@@ -159,9 +160,9 @@ const getStudentsWithStudyRight = async (studentNumbers) => {
   }
 }
 
-async function getResponsibles(courseCode) {
+async function getResponsibles(courseCode, { timeout } = {}) {
   try {
-    const { data } = await api.get(`suotar/responsibles/${encodeURIComponent(courseCode)}`)
+    const { data } = await api.get(`suotar/responsibles/${encodeURIComponent(courseCode)}`, { timeout })
     return data
   } catch (e) {
     handleImporterApiErrors(e)
@@ -196,9 +197,9 @@ const getMultipleStudyRightsByPersons = async (persons) => {
 }
 
 // Every version of the course units with these codes, by code
-const getCourseUnits = async (codes) => {
+const getCourseUnits = async (codes, { timeout } = {}) => {
   try {
-    const { data } = await api.post(`suotar/course-units`, codes)
+    const { data } = await api.post(`suotar/course-units`, codes, { timeout })
     return data
   } catch (e) {
     handleImporterApiErrors(e)

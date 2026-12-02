@@ -3,28 +3,35 @@ import { useState } from 'react'
 
 const FIELDS = ['name', 'language', 'credits', 'gradeScale']
 
-// Never overwrites what the user typed. The range only fits a KOPA course.
+// Sisu's values replace what is on the form; what Sisu does not have stays. The range only fits a KOPA course.
 export const fillFromSisu = (data, course) => {
-  const filled = Object.fromEntries(FIELDS.filter((key) => !data[key] && course[key]).map((key) => [key, course[key]]))
+  const fetched = Object.fromEntries(FIELDS.filter((key) => course[key]).map((key) => [key, course[key]]))
   const range =
-    data.isKopa && !data.minCredits && !data.maxCredits && course.minCredits && course.maxCredits
+    data.isKopa && course.minCredits && course.maxCredits
       ? { minCredits: course.minCredits, maxCredits: course.maxCredits }
       : {}
-  return { ...data, ...filled, ...range }
+  return { ...data, ...fetched, ...range }
 }
+
+// The server's last-resort handler answers with the error's toString()
+export const errorText = (e) =>
+  String(e.response?.data?.error ?? e.response?.data ?? e.message).replace(/^(Error: )+/, '')
 
 export const useSisuCourse = (setData) => {
   const [fetched, setFetched] = useState({})
 
   const fetchCourse = async (courseCode) => {
+    setFetched((current) => ({ ...current, pending: true, error: undefined }))
     try {
       const { data: course } = await callApi(`/courses/${encodeURIComponent(courseCode)}/sisu`)
       setFetched({ courseCode, course })
       setData((current) => fillFromSisu(current, course))
     } catch (e) {
-      const reason = e.response?.data?.error ?? e.response?.data ?? e.message
       const notFound = e.response?.status === 404
-      setFetched({ courseCode, error: notFound ? reason : `Fetching the course from Sisu failed: ${reason}` })
+      setFetched({
+        courseCode,
+        error: notFound ? errorText(e) : `Fetching the course from Sisu failed: ${errorText(e)}`
+      })
     }
   }
 

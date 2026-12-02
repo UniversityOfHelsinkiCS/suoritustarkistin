@@ -40,6 +40,8 @@ export default ({ close }) => {
   const { fetchCandidates, ...fetchedGraders } = useGraderCandidates()
   const sisu = useSisuCourse(setData)
   const sisuRange = sisu.courseCode === data.courseCode && sisu.course?.minCredits ? sisu.course : null
+  // Fields the fetch may fill stay locked until it answers, so nothing typed meanwhile gets mixed in
+  const fetching = Boolean(sisu.pending || fetchedGraders.pending)
 
   const fetchFromSisu = () => {
     sisu.fetchCourse(data.courseCode)
@@ -58,6 +60,7 @@ export default ({ close }) => {
         <TextField
           data-cy="add-course-code"
           required
+          disabled={fetching}
           label="Course code"
           placeholder="TKT00000"
           value={data.courseCode || ''}
@@ -69,16 +72,19 @@ export default ({ close }) => {
             data-cy="fetch-from-sisu"
             variant="outlined"
             startIcon={<RefreshIcon />}
+            loading={fetching}
+            loadingPosition="start"
             disabled={!isValidCourseCode(data.courseCode)}
             onClick={fetchFromSisu}
           >
-            Fetch from Sisu
+            {fetching ? 'Fetching…' : 'Fetch from Sisu'}
           </Button>
         </Box>
         {sisu.error ? <Alert severity="warning">{sisu.error}</Alert> : null}
         <TextField
           data-cy="add-course-name"
           required
+          disabled={fetching}
           label="Course name"
           placeholder="Basics of creating a course"
           value={data.name || ''}
@@ -88,6 +94,7 @@ export default ({ close }) => {
         <TextField
           data-cy="add-course-language"
           required
+          disabled={fetching}
           label="Language"
           placeholder="fi"
           value={data.language || ''}
@@ -97,6 +104,7 @@ export default ({ close }) => {
         <TextField
           data-cy="add-course-credits"
           required
+          disabled={fetching}
           label="Credit amount"
           placeholder="5,0"
           value={data.credits || ''}
@@ -106,6 +114,7 @@ export default ({ close }) => {
         />
         <Autocomplete
           data-cy="add-course-grade-scale"
+          disabled={fetching}
           options={gradeScales}
           getOptionLabel={(option) => option.text}
           isOptionEqualToValue={(option, value) => option.value === value.value}
@@ -124,6 +133,7 @@ export default ({ close }) => {
           // KOPA users add graders only from the fetched responsible persons
           users={isAdmin ? graders : []}
           fetched={fetchedGraders}
+          disabled={fetching}
           data={data}
           setData={setData}
           helperText={isAdmin ? undefined : RESPONSIBLES_ONLY}
@@ -156,6 +166,7 @@ export default ({ close }) => {
           <Stack direction="row" spacing={2}>
             <TextField
               data-cy="course-min-credits"
+              disabled={fetching}
               label="Min credits"
               placeholder="1,0"
               value={data.minCredits || ''}
@@ -165,6 +176,7 @@ export default ({ close }) => {
             />
             <TextField
               data-cy="course-max-credits"
+              disabled={fetching}
               label="Max credits"
               placeholder="10,0"
               value={data.maxCredits || ''}
@@ -214,7 +226,7 @@ export default ({ close }) => {
             data-cy="add-course-confirm"
             variant="contained"
             color="success"
-            disabled={!isValidCourse(data)}
+            disabled={!isValidCourse(data) || fetching}
             onClick={handleSubmit}
           >
             Add Course

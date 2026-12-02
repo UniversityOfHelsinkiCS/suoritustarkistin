@@ -96,7 +96,7 @@ const asAdmin = (method, path, body) => request(method, path, { headers: headers
 
 describe('candidates from the responsible persons of a course', () => {
   test('are matched against Suotar users', async () => {
-    const office = await db.users.create({ name: 'office', uid: 'office', employeeId: '7010', isKopa: true })
+    const office = await db.users.create({ name: 'office', uid: 'office', employeeId: '7010' })
     importer.respondByPath({ '/suotar/responsibles/TKT90001': RESPONSIBLES })
 
     const { status, body } = await asAdmin('GET', '/api/courses/TKT90001/responsibles')
@@ -104,18 +104,15 @@ describe('candidates from the responsible persons of a course', () => {
     assert.equal(status, 200)
     const byPerson = Object.fromEntries(body.map((candidate) => [candidate.personId, candidate]))
     assert.equal(byPerson['hy-hlo-grader'].userId, grader.id)
-    assert.deepEqual(byPerson['hy-hlo-grader'].suotarRoles, ['Grader'])
     assert.equal(byPerson['hy-hlo-admin'].userId, office.id)
-    assert.deepEqual(byPerson['hy-hlo-admin'].suotarRoles, ['KOPA'])
     assert.deepEqual(byPerson['hy-hlo-admin'].roles, ['administrative-person'])
     assert.equal(byPerson['hy-hlo-teacher'].userId, null)
-    assert.deepEqual(byPerson['hy-hlo-teacher'].suotarRoles, [])
     assert.deepEqual(byPerson['hy-hlo-teacher'].roles, ['responsible-teacher', 'teacher'])
     assert.equal(byPerson['hy-hlo-external'].employeeId, null)
     assert.equal(byPerson['hy-hlo-missing'], undefined)
   })
 
-  test('are refused to a non-admin', async () => {
+  test('are refused to a grader without the KOPA role', async () => {
     const { status } = await request('GET', '/api/courses/TKT90001/responsibles', { headers: headersFor(grader) })
     assert.equal(status, 401)
   })
@@ -125,7 +122,6 @@ describe('candidates from the responsible persons of a course', () => {
       { id: 5, uid: 'teacher', employeeId: null, isGrader: true }
     ])
     assert.equal(candidate.userId, 5)
-    assert.deepEqual(candidate.suotarRoles, ['Grader'])
   })
 
   test('come by their most involved role, then by name', () => {

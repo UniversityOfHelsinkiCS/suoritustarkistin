@@ -38,14 +38,11 @@ const findUser = (users, { employeeId, uid }) =>
   (uid && users.find((user) => user.uid === uid)) ||
   null
 
-const suotarRolesOf = (user) =>
-  user ? [user.isGrader && 'Grader', user.isAdmin && 'Admin', user.isKopa && 'KOPA'].filter(Boolean) : []
-
 const toGraderCandidates = (people, users) =>
   _.orderBy(
     people.map((person) => {
       const user = findUser(users, person)
-      return { ...person, userId: user ? user.id : null, suotarRoles: suotarRolesOf(user) }
+      return { ...person, userId: user ? user.id : null }
     }),
     [({ roles: [topRole] }) => roleRank(topRole), 'name']
   )

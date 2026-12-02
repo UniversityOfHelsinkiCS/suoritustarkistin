@@ -1,10 +1,4 @@
-import GraderCandidates, {
-  candidateUsers,
-  graderOptions as toGraderOptions,
-  selectedGraderOptions,
-  selectGraderOptions,
-  useGraderCandidates
-} from '@client/components/CoursesPage/GraderCandidates'
+import GraderPicker, { useGraderCandidates } from '@client/components/CoursesPage/GraderPicker'
 import Help from '@client/components/CoursesPage/Help'
 import { RESPONSIBLES_ONLY, validityAdornment } from '@client/components/CoursesPage/NewCourseForm'
 import { editCourseAction } from '@client/utils/redux/coursesReducer'
@@ -20,7 +14,7 @@ export default ({ course, close }) => {
   const allGraders = useSelector((state) => state.graders.data)
   const isAdmin = useSelector((state) => state.user.data.isAdmin)
   const [data, setData] = useState({ ...course, graders: course.graders.map((g) => g.id), newGraders: [] })
-  const { candidates, error, courseCode: fetchedCode, fetchCandidates } = useGraderCandidates()
+  const { fetchCandidates, ...fetchedGraders } = useGraderCandidates()
 
   if (!allGraders) return null
 
@@ -29,13 +23,6 @@ export default ({ course, close }) => {
     dispatch(editCourseAction(data))
     close()
   }
-
-  // KOPA users add graders only from the fetched responsible persons
-  const graderOptions = toGraderOptions(
-    isAdmin ? allGraders : [],
-    [...course.graders, ...candidateUsers(candidates)],
-    data.newGraders
-  )
 
   return (
     <Box component="form" sx={{ p: 1 }}>
@@ -90,22 +77,16 @@ export default ({ course, close }) => {
           )}
           renderInput={(params) => <TextField {...params} label="Grade scale" />}
         />
-        <Autocomplete
-          multiple
-          data-cy="edit-course-grader"
-          options={graderOptions}
-          getOptionLabel={(option) => option.text}
-          isOptionEqualToValue={(option, value) => option.value === value.value}
-          value={selectedGraderOptions(graderOptions, data)}
-          onChange={(e, options) => setData(selectGraderOptions(data, options))}
-          renderOption={(props, option) => (
-            <li {...props} key={option.key} data-cy={`grader-option-${option.text}`}>
-              {option.text}
-            </li>
-          )}
-          renderInput={(params) => (
-            <TextField {...params} label="Graders" required helperText={isAdmin ? undefined : RESPONSIBLES_ONLY} />
-          )}
+        <GraderPicker
+          dataCy="edit-course-grader"
+          label="Graders"
+          required
+          // KOPA users add graders only from the fetched responsible persons
+          users={isAdmin ? [...allGraders, ...course.graders] : course.graders}
+          fetched={fetchedGraders}
+          data={data}
+          setData={setData}
+          helperText={isAdmin ? undefined : RESPONSIBLES_ONLY}
         />
         <Box>
           <Button
@@ -117,13 +98,6 @@ export default ({ course, close }) => {
             Fetch course graders
           </Button>
         </Box>
-        <GraderCandidates
-          candidates={candidates}
-          error={error}
-          data={data}
-          setData={setData}
-          courseCode={fetchedCode}
-        />
         {isAdmin ? (
           <FormControlLabel
             control={

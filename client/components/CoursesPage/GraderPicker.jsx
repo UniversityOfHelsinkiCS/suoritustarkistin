@@ -1,72 +1,68 @@
 import { callApi } from '@client/utils/apiConnection'
-import AddIcon from '@mui/icons-material/Add'
-import RemoveIcon from '@mui/icons-material/Remove'
-import {
-  Alert,
-  Box,
-  IconButton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Tooltip,
-  Typography
-} from '@mui/material'
+import { Alert, Autocomplete, Box, Stack, TextField, Typography } from '@mui/material'
 import * as _ from 'lodash'
 import { useState } from 'react'
 
-// 1% / 100% widths shrink the button column and keep the others from spreading out
-const styles = {
-  table: { '& th, & td': { whiteSpace: 'nowrap' } },
-  button: { width: '1%', px: 0.5 },
-  last: { width: '100%' }
+const FROM_SISU = 'Responsible persons in Sisu'
+const OTHERS = 'Other graders'
+
+const candidateOption = (candidate) => {
+  const { personId, userId, employeeId, uid, name, email, roles } = candidate
+  const option = { text: name, group: FROM_SISU, detail: roles.join(', ') }
+  if (userId) return { ...option, key: userId, value: userId }
+  if (!employeeId) {
+    return {
+      ...option,
+      key: personId,
+      value: personId,
+      detail: 'No employee number in Sisu, cannot be added',
+      disabled: true
+    }
+  }
+  return {
+    ...option,
+    key: `new-${employeeId}`,
+    value: `new-${employeeId}`,
+    newGrader: { employeeId, uid, name, email }
+  }
 }
 
-const cannotBeAdded = ({ employeeId, uid }) => {
-  if (!employeeId) return 'No employee number in Sisu, cannot be added'
-  if (!uid) return 'No username in Sisu, cannot be added'
-  return ''
+const newGraderOption = (newGrader) => ({
+  key: `new-${newGrader.employeeId}`,
+  value: `new-${newGrader.employeeId}`,
+  text: newGrader.name,
+  group: OTHERS,
+  newGrader
+})
+
+/**
+ * Responsible persons fetched from Sisu first, in their role order, then `users`: graders to
+ * pick from and those already grading. Users without the grader role must be options too, or
+ * the picker drops them on change.
+ */
+const graderOptions = (users, candidates = [], newGraders = []) => {
+  const fromSisu = candidates.map(candidateOption)
+  const inSisu = new Set(fromSisu.map(({ value }) => value))
+  const others = [
+    ..._.uniqBy(users, 'id').map((user) => ({ key: user.id, value: user.id, text: user.name, group: OTHERS })),
+    ...newGraders.map(newGraderOption)
+  ].filter(({ value }) => !inSisu.has(value))
+  return [...fromSisu, ..._.sortBy(others, 'text')]
 }
 
-const suotarRolesText = ({ suotarRoles }) => (suotarRoles.length ? suotarRoles.join(', ') : 'None')
-
-// Users without the grader role must be options too, or the picker drops them on change
-export const graderOptions = (graders, otherUsers = [], newGraders = []) =>
-  _.sortBy(
-    [
-      ..._.uniqBy([...(graders || []), ...otherUsers], 'id').map((user) => ({
-        key: user.id,
-        value: user.id,
-        text: user.name
-      })),
-      ...newGraders.map((newGrader) => ({
-        key: `new-${newGrader.employeeId}`,
-        value: `new-${newGrader.employeeId}`,
-        text: newGrader.name,
-        newGrader
-      }))
-    ],
-    'text'
-  )
-
-export const selectedGraderOptions = (options, { graders, newGraders }) =>
+const selectedOptions = (options, { graders, newGraders }) =>
   options.filter((option) =>
     option.newGrader
       ? newGraders.some(({ employeeId }) => employeeId === option.newGrader.employeeId)
       : graders.includes(option.value)
   )
 
-export const selectGraderOptions = (data, options) => ({
+const selectOptions = (data, options) => ({
   ...data,
   graders: options.filter(({ newGrader }) => !newGrader).map(({ value }) => value),
   newGraders: options.filter(({ newGrader }) => newGrader).map(({ newGrader }) => newGrader)
 })
 
-export const candidateUsers = (candidates) =>
-  (candidates || []).filter(({ userId }) => userId).map(({ userId, name }) => ({ id: userId, name }))
-
-// Only lists the responsible persons: the user picks who to add
 export const useGraderCandidates = () => {
   const [fetched, setFetched] = useState({})
 
@@ -82,82 +78,46 @@ export const useGraderCandidates = () => {
   return { ...fetched, fetchCandidates }
 }
 
-const isSelected = (candidate, { graders, newGraders }) =>
-  candidate.userId
-    ? graders.includes(candidate.userId)
-    : newGraders.some(({ employeeId }) => employeeId === candidate.employeeId)
-
-const toggle = (candidate, data, selected) => {
-  const { graders, newGraders } = data
-  if (candidate.userId) {
-    return {
-      ...data,
-      graders: selected ? _.uniq([...graders, candidate.userId]) : graders.filter((id) => id !== candidate.userId)
-    }
-  }
-  const { employeeId, uid, name, email } = candidate
-  const rest = newGraders.filter((grader) => grader.employeeId !== employeeId)
-  return { ...data, newGraders: selected ? [...rest, { employeeId, uid, name, email }] : rest }
+const fetchedText = ({ candidates, courseCode }) => {
+  if (!candidates) return null
+  if (!candidates.length) return `No responsible persons found in Sisu for ${courseCode}`
+  return `${candidates.length} responsible persons found in Sisu`
 }
 
-export default ({ candidates, error, data, setData, courseCode }) => {
-  if (error) return <Alert severity="error">Fetching the graders failed: {error}</Alert>
-  if (!candidates) return null
-  if (!candidates.length) return <Alert severity="info">No responsible persons found in Sisu for {courseCode}</Alert>
+export default ({ dataCy, label, required, helperText, users, fetched, data, setData }) => {
+  const options = graderOptions(users, fetched.candidates, data.newGraders)
 
   return (
-    <Box data-cy="grader-candidates">
-      <Typography variant="body2" sx={{ mb: 1 }}>
-        Responsible persons of the course in Sisu. Those added without access can only be chosen as the grader by KOPA
-        users.
-      </Typography>
-      <Table size="small" sx={styles.table}>
-        <TableHead>
-          <TableRow>
-            <TableCell padding="none" sx={styles.button} />
-            <TableCell>Name</TableCell>
-            <TableCell>Roles</TableCell>
-            <TableCell sx={styles.last}>Suotar roles</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {candidates.map((candidate) => (
-            <TableRow key={candidate.personId} data-cy={`grader-candidate-${candidate.name}`}>
-              <TableCell padding="none" sx={styles.button}>
-                {isSelected(candidate, data) ? (
-                  <IconButton
-                    size="small"
-                    color="error"
-                    aria-label="Remove from graders"
-                    data-cy="remove-grader"
-                    onClick={() => setData(toggle(candidate, data, false))}
-                  >
-                    <RemoveIcon fontSize="small" />
-                  </IconButton>
-                ) : (
-                  <Tooltip title={cannotBeAdded(candidate)}>
-                    <span>
-                      <IconButton
-                        size="small"
-                        color="success"
-                        aria-label="Add to graders"
-                        data-cy="add-grader"
-                        disabled={Boolean(cannotBeAdded(candidate))}
-                        onClick={() => setData(toggle(candidate, data, true))}
-                      >
-                        <AddIcon fontSize="small" />
-                      </IconButton>
-                    </span>
-                  </Tooltip>
-                )}
-              </TableCell>
-              <TableCell>{candidate.name}</TableCell>
-              <TableCell>{candidate.roles.join(', ')}</TableCell>
-              <TableCell sx={styles.last}>{suotarRolesText(candidate)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </Box>
+    <Stack spacing={1}>
+      <Autocomplete
+        multiple
+        data-cy={dataCy}
+        options={options}
+        groupBy={fetched.candidates?.length ? (option) => option.group : undefined}
+        getOptionLabel={(option) => option.text}
+        // Names repeat, so React keys come from the ids
+        getOptionKey={(option) => option.key}
+        getOptionDisabled={(option) => Boolean(option.disabled)}
+        isOptionEqualToValue={(option, value) => option.value === value.value}
+        value={selectedOptions(options, data)}
+        onChange={(e, picked) => setData(selectOptions(data, picked))}
+        renderOption={({ key, ...props }, option) => (
+          <li key={key} {...props} data-cy={`grader-option-${option.text}`}>
+            <Box>
+              <Typography variant="body2">{option.text}</Typography>
+              {option.detail ? (
+                <Typography variant="caption" color="text.secondary">
+                  {option.detail}
+                </Typography>
+              ) : null}
+            </Box>
+          </li>
+        )}
+        renderInput={(params) => (
+          <TextField {...params} label={label} required={required} helperText={fetchedText(fetched) || helperText} />
+        )}
+      />
+      {fetched.error ? <Alert severity="error">Fetching the graders failed: {fetched.error}</Alert> : null}
+    </Stack>
   )
 }

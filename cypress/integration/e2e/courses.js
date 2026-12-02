@@ -60,7 +60,8 @@ describe('Creating and assigning courses work', function () {
   })
 
   it('Admin can add responsible persons from Sisu as graders without access', () => {
-    const candidate = (name) => cy.get(`[data-cy="grader-candidate-${name}"]`)
+    const option = (name) => cy.get(`[data-cy="grader-option-${name}"]`)
+    const openPicker = () => cy.get('[data-cy=add-course-grader] input').click()
 
     cy.login('admin').visit('')
     cy.toggleAdminMode()
@@ -73,16 +74,19 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=fetch-from-sisu]').click()
 
     // Nobody is added until picked, not even those who already grade
+    cy.get('[data-cy=add-course-grader]').should('contain', '4 responsible persons found in Sisu')
     cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
-    candidate('Gunnar Grader').contains('td', /^Grader$/)
-    candidate('Gunnar Grader').find('[data-cy=add-grader]').click()
-    cy.get('[data-cy=add-course-grader]').should('contain', 'grader')
 
-    candidate('Olli Office').should('contain', 'administrative-person').find('[data-cy=add-grader]').should('exist')
-    candidate('Erkki External').should('contain', 'None').find('[data-cy=add-grader]').should('be.disabled')
-    candidate('Tiina Teacher').should('contain', 'None').find('[data-cy=add-grader]').click()
+    // The responsible persons come first in the picker, each with their roles
+    openPicker()
+    cy.contains('.MuiAutocomplete-groupLabel', 'Responsible persons in Sisu')
+    option('Olli Office').should('contain', 'administrative-person').and('not.contain', 'Suotar')
+    option('Erkki External').should('have.attr', 'aria-disabled', 'true')
+    option('Gunnar Grader').should('contain', 'responsible-teacher').click()
+    cy.get('[data-cy=add-course-grader]').should('contain', 'Gunnar Grader')
+    openPicker()
+    option('Tiina Teacher').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'Tiina Teacher')
-    candidate('Tiina Teacher').find('[data-cy=remove-grader]').should('exist')
     cy.get('[data-cy=add-course-confirm]').click()
 
     cy.contains('tr', 'TKT20043').should('contain', 'Tiina Teacher').and('not.contain', 'Olli Office')
@@ -102,11 +106,13 @@ describe('Creating and assigning courses work', function () {
     // Closing with Esc must not leak the fetched list into another course
     cy.get('[data-cy=TKT20043-edit-button]').click()
     cy.get('[data-cy=fetch-graders]').click()
-    cy.get('[data-cy=grader-candidates]').should('exist')
+    cy.get('[data-cy=edit-course-grader]').should('contain', 'responsible persons found in Sisu')
     cy.get('body').type('{esc}')
     cy.get('[data-cy=TKT10003-edit-button]').click()
-    cy.get('[data-cy=edit-course-grader]').should('exist').and('not.contain', 'Tiina Teacher')
-    cy.get('[data-cy=grader-candidates]').should('not.exist')
+    cy.get('[data-cy=edit-course-grader]')
+      .should('exist')
+      .and('not.contain', 'Tiina Teacher')
+      .and('not.contain', 'responsible persons found in Sisu')
     cy.get('body').type('{esc}')
     cy.logout()
   })
@@ -125,7 +131,7 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-language] input').should('have.value', 'en')
     cy.get('[data-cy=add-course-credits] input').should('have.value', '5')
     cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-0-5')
-    cy.get('[data-cy="grader-candidate-Gunnar Grader"]').find('[data-cy=add-grader]').should('exist')
+    cy.get('[data-cy=add-course-grader]').should('contain', 'responsible persons found in Sisu')
     cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
     cy.get('[data-cy=add-course-confirm]').click()
 
@@ -182,8 +188,10 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-credits]').should('contain', '1–10 op in Sisu')
     cy.get('[data-cy=add-course-credits] input').type('5')
 
-    cy.get('[data-cy="grader-candidate-Gunnar Grader"]').find('[data-cy=add-grader]').click()
-    cy.get('[data-cy="grader-candidate-Tiina Teacher"]').find('[data-cy=add-grader]').click()
+    cy.get('[data-cy=add-course-grader] input').click()
+    cy.get('[data-cy="grader-option-Gunnar Grader"]').click()
+    cy.get('[data-cy=add-course-grader] input').click()
+    cy.get('[data-cy="grader-option-Tiina Teacher"]').click()
     cy.get('[data-cy=add-course-confirm]').click()
 
     row('TKT20044').should('contain', 'grader').and('contain', 'Tiina Teacher')

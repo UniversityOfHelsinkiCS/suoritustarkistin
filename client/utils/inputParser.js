@@ -1,5 +1,7 @@
-import { isDateObject, isValidDate, isValidOodiDate, isValidStudentId } from '@shared/validators'
-import * as _ from 'lodash'
+import _ from 'lodash'
+
+// Relative, with the extension: node:test loads this file without Vite's aliases
+import { isDateObject, isValidDate, isValidOodiDate, isValidStudentId } from '../../utils/validators.js'
 
 const SEPARATORS = [',', ';', '|', '\t']
 

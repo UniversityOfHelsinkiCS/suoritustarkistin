@@ -20,7 +20,7 @@ npm run dev                    # full dev stack in docker (app :8000, adminer :8
 npm run lint                   # oxlint (pre-commit hook runs this)
 npm run format                 # oxfmt
 npm test                       # everything: integration, then e2e
-npm run test:integration:local # node --test on server/**/*.test.js, against the test db
+npm run test:integration:local # node --test on {server,utils,client}/**/*.test.js, against the test db
 npm run test:e2e               # Playwright, ~1 min; append a spec path to run just that file
 npm run test:e2e:ui            # Playwright UI mode: pick, watch and step through tests
 npm run test:db:down           # stop the test db when done

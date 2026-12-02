@@ -128,6 +128,14 @@ describe('graders of a KOPA user', () => {
   })
 })
 
+test("nobody reads another user's courses, graders or reports", async () => {
+  for (const path of ['courses', 'graders', 'oodi_reports']) {
+    const { status, body } = await request('GET', `/api/users/${kopa.id}/${path}`, { headers: headersFor(grader) })
+    assert.equal(status, 401, path)
+    assert.equal(body.error, 'Unauthorized: User id mismatch')
+  }
+})
+
 test('a KOPA user without the grader role may use the reporting routes', async () => {
   const { status } = await request('GET', '/api/sis_reports', { headers: headersFor(kopa) })
 

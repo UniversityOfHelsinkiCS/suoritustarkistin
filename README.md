@@ -88,8 +88,8 @@ Get production data for debugging/development with
 
 ### Testing
 
-There are two suites: node:test integration tests for the backend (`server/**/*.test.js`)
-and Playwright E2E tests (`e2e/`). Both use a throwaway Postgres on port 5433, which the
+There are two suites: node:test tests for the backend, the shared validators and the paste
+parser (`{server,utils,client}/**/*.test.js`), and Playwright E2E tests (`e2e/`). Both use a throwaway Postgres on port 5433, which the
 scripts start for you and leave running so reruns are fast. CI runs `lint:quiet`,
 `test:integration` and `test:e2e`.
 

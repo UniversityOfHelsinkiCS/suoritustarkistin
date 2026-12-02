@@ -144,7 +144,7 @@ export default (state = initialState, action) => {
     case 'LOGIN_SUCCESS':
       return {
         ...state,
-        graderId: action.response.employeeId
+        graderId: action.response.isGrader ? action.response.employeeId : ''
       }
     default:
       return state

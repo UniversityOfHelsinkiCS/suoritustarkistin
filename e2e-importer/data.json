@@ -5614,6 +5614,17 @@
       },
       "roles": ["urn:code:course-unit-realisation-responsibility-info-type:administrative-person"]
     },
+    "hy-hlo-e2e-nouid": {
+      "person": {
+        "id": "hy-hlo-e2e-nouid",
+        "employeeNumber": "9444444",
+        "eduPersonPrincipalName": null,
+        "firstNames": "Ulla",
+        "lastName": "Username",
+        "primaryEmail": null
+      },
+      "roles": ["urn:code:course-unit-realisation-responsibility-info-type:teacher"]
+    },
     "hy-hlo-e2e-external": {
       "person": {
         "id": "hy-hlo-e2e-external",

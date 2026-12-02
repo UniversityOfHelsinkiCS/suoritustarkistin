@@ -7,19 +7,19 @@ import { useState } from 'react'
 const FROM_SISU = 'Responsible persons in Sisu'
 const OTHERS = 'Other graders'
 
+// A new Suotar user needs both, the server refuses either missing
+const cannotBeAdded = ({ employeeId, uid }) => {
+  if (!employeeId) return 'No employee number in Sisu, cannot be added'
+  if (!uid) return 'No username in Sisu, cannot be added'
+  return null
+}
+
 const candidateOption = (candidate) => {
   const { personId, userId, employeeId, uid, name, email, roles } = candidate
   const option = { text: name, group: FROM_SISU, detail: roles.join(', ') }
   if (userId) return { ...option, key: userId, value: userId }
-  if (!employeeId) {
-    return {
-      ...option,
-      key: personId,
-      value: personId,
-      detail: 'No employee number in Sisu, cannot be added',
-      disabled: true
-    }
-  }
+  const reason = cannotBeAdded(candidate)
+  if (reason) return { ...option, key: personId, value: personId, detail: reason, disabled: true }
   return {
     ...option,
     key: `new-${employeeId}`,

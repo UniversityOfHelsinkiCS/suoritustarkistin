@@ -67,7 +67,7 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=fetch-from-sisu]').click()
 
     // Nobody is added until picked, not even those who already grade
-    cy.get('[data-cy=add-course-grader]').should('contain', '4 responsible persons found in Sisu')
+    cy.get('[data-cy=add-course-grader]').should('contain', '5 responsible persons found in Sisu')
     cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
 
     // With nobody picked, the picker asks for a choice until someone is
@@ -79,7 +79,8 @@ describe('Creating and assigning courses work', function () {
     picker().click()
     cy.contains('.MuiAutocomplete-groupLabel', 'Responsible persons in Sisu')
     option('Olli Office').should('contain', 'administrative-person').and('not.contain', 'Suotar')
-    option('Erkki External').should('have.attr', 'aria-disabled', 'true')
+    option('Erkki External').should('contain', 'No employee number in Sisu').and('have.attr', 'aria-disabled', 'true')
+    option('Ulla Username').should('contain', 'No username in Sisu').and('have.attr', 'aria-disabled', 'true')
     option('Gunnar Grader').should('contain', 'responsible-teacher').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'Gunnar Grader')
     cy.get('[data-cy=add-course-grader]')

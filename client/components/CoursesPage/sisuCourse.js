@@ -3,15 +3,13 @@ import { useState } from 'react'
 
 const FIELDS = ['name', 'language', 'credits', 'gradeScale']
 
-// Sisu's values replace what is on the form; what Sisu does not have stays. The range only fits a KOPA course.
-export const fillFromSisu = (data, course) => {
-  const fetched = Object.fromEntries(FIELDS.filter((key) => course[key]).map((key) => [key, course[key]]))
-  const range =
-    data.isKopa && course.minCredits && course.maxCredits
-      ? { minCredits: course.minCredits, maxCredits: course.maxCredits }
-      : {}
-  return { ...data, ...fetched, ...range }
-}
+// The fetched fields become exactly what Sisu has, blank where it has nothing. The range only fits a KOPA course.
+export const fillFromSisu = (data, course) => ({
+  ...data,
+  ...Object.fromEntries(FIELDS.map((key) => [key, course[key] || undefined])),
+  minCredits: (data.isKopa && course.minCredits) || null,
+  maxCredits: (data.isKopa && course.maxCredits) || null
+})
 
 // The server's last-resort handler answers with the error's toString()
 export const errorText = (e) =>

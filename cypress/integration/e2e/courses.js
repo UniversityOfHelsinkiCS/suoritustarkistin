@@ -140,6 +140,23 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-0-5')
     cy.get('[data-cy=add-course-grader]').should('contain', 'responsible persons found in Sisu')
     cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
+
+    // Fetching again replaces everything filled so far, picked graders included
+    cy.get('[data-cy=add-course-grader] input').click()
+    cy.get('[data-cy="grader-option-Gunnar Grader"]').click()
+    cy.get('[data-cy=add-course-grader] input').type('{esc}')
+    cy.get('[data-cy=add-course-code] input').clear().type('TKT20044')
+    cy.get('[data-cy=fetch-from-sisu]').click()
+    cy.get('[data-cy=add-course-name] input').should('have.value', 'Individual studies')
+    cy.get('[data-cy=add-course-language] input').should('have.value', 'en')
+    cy.get('[data-cy=add-course-credits] input').should('have.value', '10')
+    cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-hyl-hyv')
+    cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
+
+    cy.get('[data-cy=add-course-code] input').clear().type('TKT20045')
+    cy.get('[data-cy=fetch-from-sisu]').click()
+    cy.get('[data-cy=add-course-name] input').should('have.value', 'Tietokantojen perusteet')
+    cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-0-5')
     cy.get('[data-cy=add-course-confirm]').click()
 
     cy.contains('tr', 'TKT20045').should('contain', 'Tietokantojen perusteet').and('not.contain', 'grader')

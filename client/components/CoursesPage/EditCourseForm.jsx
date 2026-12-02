@@ -95,7 +95,7 @@ export default ({ course, close }) => {
             startIcon={<RefreshIcon />}
             loading={Boolean(fetchedGraders.pending)}
             loadingPosition="start"
-            onClick={() => fetchCandidates(course.courseCode)}
+            onClick={() => fetchCandidates(data.courseCode)}
           >
             {fetchedGraders.pending ? 'Fetching…' : 'Fetch course graders'}
           </Button>

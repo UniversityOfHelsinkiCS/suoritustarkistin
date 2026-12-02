@@ -43,7 +43,9 @@ export default ({ close }) => {
   // Fields the fetch may fill stay locked until it answers, so nothing typed meanwhile gets mixed in
   const fetching = Boolean(sisu.pending || fetchedGraders.pending)
 
+  // Graders picked so far belonged to the previous fetch
   const fetchFromSisu = () => {
+    setData((current) => ({ ...current, graders: [], newGraders: [] }))
     sisu.fetchCourse(data.courseCode)
     fetchCandidates(data.courseCode)
   }

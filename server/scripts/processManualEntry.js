@@ -6,7 +6,6 @@ const {
   isValidStudentId,
   isValidGrade,
   isValidCreditAmount,
-  isValidCourseCode,
   isWithinCreditRange
 } = require('../../utils/validators')
 const { processEntries } = require('./processEntries')
@@ -14,7 +13,7 @@ const processExtraEntries = require('./processExtraEntries')
 
 const LANGUAGES = ['fi', 'sv', 'en']
 
-const validateEntry = ({ studentId, grade, credits, language, course }) => {
+const validateEntry = ({ studentId, grade, credits, language }) => {
   if (!isValidStudentId(studentId)) {
     throw new Error(`'${studentId}' is not valid student id`)
   }
@@ -26,9 +25,6 @@ const validateEntry = ({ studentId, grade, credits, language, course }) => {
   }
   if (language && !LANGUAGES.includes(language)) {
     throw new Error(`'${language}' is not valid language`)
-  }
-  if (course && !isValidCourseCode(course)) {
-    throw new Error(`'${course}' is not a valid course in Suotar`)
   }
 }
 

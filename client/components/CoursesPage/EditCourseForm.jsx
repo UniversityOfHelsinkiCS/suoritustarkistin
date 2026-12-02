@@ -5,7 +5,7 @@ import { editCourseAction } from '@client/utils/redux/coursesReducer'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
 import { gradeScales } from '@shared/common'
-import { isValidCourse, isValidCourseCode, isValidCreditAmount, isValidLanguage } from '@shared/validators'
+import { isValidCourse, isValidCreditAmount, isValidLanguage } from '@shared/validators'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
@@ -35,8 +35,8 @@ export default ({ course, close }) => {
           value={data.courseCode}
           disabled={course.hasEntries}
           helperText={course.hasEntries ? 'Completions have been reported on this course' : undefined}
-          onChange={(e) => setData({ ...data, courseCode: e.target.value })}
-          slotProps={{ input: validityAdornment(isValidCourseCode(data.courseCode)) }}
+          onChange={(e) => setData({ ...data, courseCode: e.target.value.trim() })}
+          slotProps={{ input: validityAdornment(Boolean(data.courseCode)) }}
         />
         <TextField
           required

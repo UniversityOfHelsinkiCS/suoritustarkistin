@@ -23,14 +23,6 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-code] input').clear()
     cy.get('[data-cy=add-course-confirm]').should('be.disabled')
 
-    // Course code with typos
-    cy.get('[data-cy=add-course-code] input').type('AATT2322')
-    cy.get('[data-cy=add-course-confirm]').should('be.disabled')
-
-    // Missing course code
-    cy.get('[data-cy=add-course-code] input').clear()
-    cy.get('[data-cy=add-course-confirm]').should('be.disabled')
-
     // Invalid language
     cy.get('[data-cy=add-course-code] input').type('AYTKT12345')
     cy.get('[data-cy=add-course-confirm]').should('not.be.disabled')

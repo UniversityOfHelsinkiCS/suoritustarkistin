@@ -17,7 +17,7 @@ import {
   TextField
 } from '@mui/material'
 import { gradeScales } from '@shared/common'
-import { isValidCourse, isValidCourseCode, isValidCreditAmount, isValidLanguage } from '@shared/validators'
+import { isValidCourse, isValidCreditAmount, isValidLanguage } from '@shared/validators'
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
@@ -64,8 +64,8 @@ export default ({ close }) => {
           label="Course code"
           placeholder="TKT00000"
           value={data.courseCode || ''}
-          onChange={(e) => setData({ ...data, courseCode: e.target.value })}
-          slotProps={{ input: validityAdornment(isValidCourseCode(data.courseCode)) }}
+          onChange={(e) => setData({ ...data, courseCode: e.target.value.trim() })}
+          slotProps={{ input: validityAdornment(Boolean(data.courseCode)) }}
         />
         <Box>
           <Button
@@ -74,7 +74,7 @@ export default ({ close }) => {
             startIcon={<RefreshIcon />}
             loading={fetching}
             loadingPosition="start"
-            disabled={!isValidCourseCode(data.courseCode)}
+            disabled={!data.courseCode}
             onClick={fetchFromSisu}
           >
             {fetching ? 'Fetching…' : 'Fetch from Sisu'}

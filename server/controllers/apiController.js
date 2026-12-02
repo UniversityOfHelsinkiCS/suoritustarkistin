@@ -3,13 +3,7 @@ const logger = require('@server/utils/logger')
 const attainmentsToSisu = require('@server/utils/sendToSisu')
 const db = require('../models/index')
 const { processManualEntry } = require('../scripts/processManualEntry')
-const {
-  isValidStudentId,
-  isValidGrade,
-  isValidCreditAmount,
-  isValidOodiDate,
-  isValidCourseCode
-} = require('../../utils/validators')
+const { isValidStudentId, isValidGrade, isValidCreditAmount, isValidOodiDate } = require('../../utils/validators')
 
 const handleDatabaseError = (res, error) => {
   logger.error(error.message)
@@ -41,7 +35,7 @@ const parseEntry = async (entry) => {
     grade: isValidGrade(grade) && grade,
     credits: isValidCreditAmount(credits) && credits,
     attainmentDate: (isValidOodiDate(attainmentDate) && moment(attainmentDate, 'D.M.YYYY').toDate()) || new Date(),
-    course: isValidCourseCode(course) && course,
+    course: course?.trim(),
     graderId: employeeId
   }
 }

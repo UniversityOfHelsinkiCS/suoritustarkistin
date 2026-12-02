@@ -55,6 +55,9 @@ const withEntryLocks = async (courses) => {
 const allowedFields = (user, course) =>
   user.isAdmin ? course : { ..._.omit(course, ['useAsExtra', 'isNewMooc']), isKopa: true }
 
+const trimCode = (course) =>
+  typeof course.courseCode === 'string' ? { ...course, courseCode: course.courseCode.trim() } : course
+
 const RESPONSIBLES_ONLY = 'KOPA users can add only the responsible persons of the course in Sisu as graders'
 
 // KOPA users add graders only from the responsible persons of the course in Sisu. Null if they try otherwise.
@@ -119,7 +122,7 @@ const addCourse = async (req, res) => {
 
   try {
     const { graders, newGraders, ...fields } = req.body
-    const course = allowedFields(req.user, fields)
+    const course = allowedFields(req.user, trimCode(fields))
 
     if (!isValidCourse({ ...course, graders }) || !areValidNewGraders(newGraders)) {
       await transaction.rollback()
@@ -184,7 +187,7 @@ const editCourse = async (req, res) => {
 
   try {
     const { graders: graderIds, newGraders, ...fields } = req.body
-    const course = allowedFields(req.user, fields)
+    const course = allowedFields(req.user, trimCode(fields))
 
     if (!isValidCourse({ ...course, graders: graderIds }) || !areValidNewGraders(newGraders)) {
       await transaction.rollback()

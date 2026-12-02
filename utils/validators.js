@@ -76,11 +76,6 @@ export const isValidEmailAddress = (address) =>
     address
   )
 
-export const isValidCourseCode = (courseCode) =>
-  /^(TKT|BSCS|BSPH|CSM|MAT|DATA|AGRI|AY|MFK|JODG|JODG-|ENG|ENG-|ATM|ELK|ECOK|EDUMCE|SOSM|FAF-|TERV-|FOR-|ON-|SUO-|SON-|MED-|PED|SOSK-)[A-Za-z0-9-]{2,12}$/.test(
-    courseCode
-  )
-
 const areValidGraders = (graders) => {
   if (!Array.isArray(graders)) return false
   if (!graders.every((grader) => typeof grader === 'number')) return false
@@ -95,7 +90,7 @@ const isValidGradeScale = (gradeScale) => {
 export const isValidLanguage = (language) => SIS_LANGUAGES.includes(language)
 
 export const isValidCourse = (course) => {
-  if (!isValidCourseCode(course.courseCode)) return false
+  if (!course.courseCode) return false
   if (!course.name) return false
   if (!isValidLanguage(course.language)) return false
   if (!isValidCreditAmount(course.credits)) return false
@@ -116,7 +111,7 @@ const isValidRow = (row, date, courseId) => {
     (!row.attainmentDate && !isValidDate(date))
   )
     return false
-  if ((!row.course && !courseId) || (row.course && !isValidCourseCode(row.course))) return false
+  if (!row.course && !courseId) return false
   return true
 }
 

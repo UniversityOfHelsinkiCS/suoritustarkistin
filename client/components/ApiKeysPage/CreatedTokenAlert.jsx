@@ -8,7 +8,7 @@ export default ({ token, dismiss }) => {
     <Alert severity="warning" data-cy="created-token" sx={{ my: 2 }}>
       <AlertTitle>Copy this token now</AlertTitle>
       <Box>This is the only time it is shown. Suotar stores only a hash of it and cannot show it again.</Box>
-      <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 1 }}>
+      <Stack direction="row" spacing={2} sx={{ mt: 1, alignItems: 'center' }}>
         <Box component="code" sx={{ p: 1, bgcolor: 'grey.100', borderRadius: 1, wordBreak: 'break-all', flexGrow: 1 }}>
           {token}
         </Box>

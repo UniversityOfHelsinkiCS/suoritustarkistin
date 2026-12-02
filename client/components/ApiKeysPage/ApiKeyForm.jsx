@@ -30,7 +30,7 @@ export default ({ close, onCreated }) => {
         onChange={(e) => setName(e.target.value)}
         data-cy="api-key-name"
       />
-      <Stack direction="row" spacing={2} justifyContent="flex-end">
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'flex-end' }}>
         <Button onClick={close}>Cancel</Button>
         <Button variant="contained" color="success" disabled={!name} onClick={submit} data-cy="create-api-key">
           Create

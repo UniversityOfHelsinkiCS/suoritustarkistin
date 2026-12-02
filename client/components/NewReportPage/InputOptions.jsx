@@ -249,7 +249,7 @@ export default ({ kandi, extra, parseCSV }) => {
     <>
       <ImportStudents isOpen={importIsOpen} setIsOpen={setImportIsOpen} importRows={importRows} />
       <Box sx={styles.form}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="flex-start">
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: 'flex-start' }}>
           <Autocomplete
             fullWidth
             autoHighlight

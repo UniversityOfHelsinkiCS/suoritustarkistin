@@ -55,9 +55,9 @@ describe('the fields of a course unit', () => {
     assert.equal(fields.language, 'sv')
   })
 
-  test('give a credit range but no default credits for a range', () => {
+  test('give a credit range, with its maximum as the default credits', () => {
     const fields = toCourseFields(courseUnit({ credits: { min: 1, max: 7.5 } }))
-    assert.equal(fields.credits, null)
+    assert.equal(fields.credits, '7,5')
     assert.equal(fields.minCredits, '1')
     assert.equal(fields.maxCredits, '7,5')
   })

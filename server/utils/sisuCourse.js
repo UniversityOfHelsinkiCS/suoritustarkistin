@@ -29,10 +29,7 @@ const languageOf = ({ possibleAttainmentLanguages }) => {
   return languages.includes('fi') ? 'fi' : languages[0] || null
 }
 
-/**
- * Course form fields from a Sisu course unit. A credit range gives no default credits, since
- * guessing one would silently credit rows that lack their own.
- */
+// Course form fields from a Sisu course unit. A credit range defaults to its maximum.
 const toCourseFields = (courseUnit) => {
   const min = courseUnit.credits?.min ?? courseUnit.credits?.max
   const max = courseUnit.credits?.max ?? min
@@ -41,7 +38,7 @@ const toCourseFields = (courseUnit) => {
   return {
     name: fi || en || sv || null,
     language: languageOf(courseUnit),
-    credits: isRange ? null : toCredits(min),
+    credits: toCredits(max),
     minCredits: isRange ? toCredits(min) : null,
     maxCredits: isRange ? toCredits(max) : null,
     gradeScale: gradeScales.some(({ value }) => value === courseUnit.gradeScaleId) ? courseUnit.gradeScaleId : null

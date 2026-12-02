@@ -91,6 +91,7 @@ export default ({ dataCy, label, required, helperText, users, fetched, data, set
     <Stack spacing={1}>
       <Autocomplete
         multiple
+        disableCloseOnSelect
         data-cy={dataCy}
         options={options}
         groupBy={fetched.candidates?.length ? (option) => option.group : undefined}

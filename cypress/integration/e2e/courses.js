@@ -52,6 +52,7 @@ describe('Creating and assigning courses work', function () {
     // of the control and each one carries its own data-cy instead.
     cy.get('[data-cy=add-course-grader] input').click()
     cy.get('[data-cy=grader-option-grader]').click()
+    cy.get('[data-cy=add-course-grader] input').type('{esc}')
 
     cy.get('[data-cy=add-course-grade-scale] input').click()
     cy.get('[data-cy=grade-scale-option-sis-0-5]').click()
@@ -61,7 +62,7 @@ describe('Creating and assigning courses work', function () {
 
   it('Admin can add responsible persons from Sisu as graders without access', () => {
     const option = (name) => cy.get(`[data-cy="grader-option-${name}"]`)
-    const openPicker = () => cy.get('[data-cy=add-course-grader] input').click()
+    const picker = () => cy.get('[data-cy=add-course-grader] input')
 
     cy.login('admin').visit('')
     cy.toggleAdminMode()
@@ -78,15 +79,21 @@ describe('Creating and assigning courses work', function () {
     cy.get('[data-cy=add-course-grader] .MuiChip-root').should('not.exist')
 
     // The responsible persons come first in the picker, each with their roles
-    openPicker()
+    picker().click()
     cy.contains('.MuiAutocomplete-groupLabel', 'Responsible persons in Sisu')
     option('Olli Office').should('contain', 'administrative-person').and('not.contain', 'Suotar')
     option('Erkki External').should('have.attr', 'aria-disabled', 'true')
     option('Gunnar Grader').should('contain', 'responsible-teacher').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'Gunnar Grader')
-    openPicker()
+
+    // The list stays open through picking and unpicking
     option('Tiina Teacher').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'Tiina Teacher')
+    option('Tiina Teacher').click()
+    cy.get('[data-cy=add-course-grader]').should('not.contain', 'Tiina Teacher')
+    option('Tiina Teacher').click()
+    cy.get('[data-cy=add-course-grader]').should('contain', 'Tiina Teacher')
+    picker().type('{esc}')
     cy.get('[data-cy=add-course-confirm]').click()
 
     cy.contains('tr', 'TKT20043').should('contain', 'Tiina Teacher').and('not.contain', 'Olli Office')
@@ -177,21 +184,20 @@ describe('Creating and assigning courses work', function () {
     cy.contains('No options')
     cy.get('[data-cy=add-course-code] input').click()
 
-    // A credit range in Sisu fills the KOPA range and leaves the default credits to the user
+    // A credit range in Sisu fills the KOPA range, and its maximum the default credits
     cy.get('[data-cy=fetch-from-sisu]').click()
     cy.get('[data-cy=add-course-name] input').should('have.value', 'Individual studies')
     cy.get('[data-cy=add-course-language] input').should('have.value', 'en')
     cy.get('[data-cy=add-course-grade-scale] input').should('have.value', 'sis-hyl-hyv')
     cy.get('[data-cy=course-min-credits] input').should('have.value', '1')
     cy.get('[data-cy=course-max-credits] input').should('have.value', '10')
-    cy.get('[data-cy=add-course-credits] input').should('have.value', '')
+    cy.get('[data-cy=add-course-credits] input').should('have.value', '10')
     cy.get('[data-cy=add-course-credits]').should('contain', '1–10 op in Sisu')
-    cy.get('[data-cy=add-course-credits] input').type('5')
 
     cy.get('[data-cy=add-course-grader] input').click()
     cy.get('[data-cy="grader-option-Gunnar Grader"]').click()
-    cy.get('[data-cy=add-course-grader] input').click()
     cy.get('[data-cy="grader-option-Tiina Teacher"]').click()
+    cy.get('[data-cy=add-course-grader] input').type('{esc}')
     cy.get('[data-cy=add-course-confirm]').click()
 
     row('TKT20044').should('contain', 'grader').and('contain', 'Tiina Teacher')

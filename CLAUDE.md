@@ -40,6 +40,28 @@ itself, with every outside service pointed at the mock. Each test re-seeds throu
 leaves a trace (`npx playwright show-trace`) and opens the HTML report; `E2E_SERVER_LOGS=1`
 adds the app's log to the output.
 
+## Testing
+
+A test earns its place only if it (1) fails for a realistic bug in the behaviour it claims,
+(2) stays green through refactors, renames, restyles and unrelated fixture changes, and (3) is
+the cheapest stable test that catches that bug. Avoid:
+
+- Assertions that cannot fail: tautologies, checking what a mock was told to return,
+  status-only or `toBeDefined`-style checks, conditional assertions, absence checks made
+  before the page has rendered.
+- Coupling to internals: call counts and argument shapes of the repo's own modules (outbound
+  calls to outside systems are behaviour), mocking the repo's own modules, CSS-class or DOM
+  structure selectors, volatile values (ids, timestamps, unordered collections), state shared
+  between tests.
+- Redundancy: one test per function or branch instead of per behaviour, inputs that do not
+  differ in a way that matters, the same rule at several levels, shared behaviour (auth, the
+  batch envelope) re-tested in every suite that uses it.
+
+Test at the most stable boundary that can express the rule: pure functions directly, endpoints
+over HTTP, e2e for journeys and wiring. Snapshots and exact UI copy are fine. One behaviour per
+test; a long e2e journey uses `test.step`. When deleting or merging, name what still covers the
+behaviour, and check history first: an oddly specific test is often a regression test.
+
 ## Architecture
 
 ### Request path

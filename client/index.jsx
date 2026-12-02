@@ -16,12 +16,8 @@ import { BrowserRouter } from 'react-router-dom'
  * The frontend reports to its own Sentry project, separate from the backend's, so a
  * student's browser crash and a cron failure are not in the same inbox. A DSN is
  * write-only and ships in the bundle regardless, so there is nothing to hide here.
- *
- * VITE_E2E is the explicit opt-out: the e2e image builds this bundle with
- * NODE_ENV=production (config/test.Dockerfile), so the environment check alone would
- * not tell a test run apart from the real thing.
  */
-if (process.env.NODE_ENV === 'production' && !import.meta.env.VITE_E2E)
+if (process.env.NODE_ENV === 'production')
   Sentry.init({
     dsn: 'https://66080a276256201f8713622742a935f2@toska.it.helsinki.fi/33',
     environment: process.env.NODE_ENV,
@@ -49,7 +45,6 @@ const render = () =>
 if (process.env.NODE_ENV === 'development') document.body.classList.add('dev-env')
 
 // A fresh browser starts as the dev admin; after that the fake Shibboleth menu decides.
-if (process.env.NODE_ENV === 'development' && !window.localStorage.getItem('runningCypressTests') && !hasHeaders())
-  setHeaders('admin')
+if (process.env.NODE_ENV === 'development' && !hasHeaders()) setHeaders('admin')
 
 render()

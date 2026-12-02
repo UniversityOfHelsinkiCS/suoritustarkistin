@@ -1,6 +1,6 @@
-# Throwaway Postgres for `npm run test:integration`. Separate from the dev db (which is
-# not published) and from e2e-db, and on 5433 so it cannot collide with a local 5432.
-# The integration suites truncate every table, so this must never point at anything real.
+# Throwaway Postgres for the test suites, on 5433 so it cannot collide with a local 5432 or
+# the dev db. The integration suites truncate every table in suotar_test; the e2e app wipes
+# and re-seeds the default postgres database. Neither may ever point at anything real.
 # Its own database name makes another server that grabbed the port fail to connect instead.
 services:
   test-db:

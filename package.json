@@ -15,7 +15,6 @@
   "main": "index.js",
   "scripts": {
     "dev": "docker compose up",
-    "test": "npm run test:clean && docker compose -f docker-compose.e2e.yml up --abort-on-container-exit --exit-code-from e2e",
     "start": "node index.js",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
@@ -23,24 +22,15 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "prepare": "husky",
-    "cypress:open": "npm run test:clean && npm run start:cypress-open",
-    "start:cypress": "docker compose -f docker-compose.e2e.yml run --service-ports e2e npm run start:dev",
-    "start:ci": "npm-run-all -r -p start cypress:run",
-    "start:cypress-open": "npm-run-all -p start:cypress cypress:interactive",
-    "cypress:run": "npx cypress run --headless",
-    "cypress:interactive": "npx cypress open --e2e -P ./",
+    "test": "npm run test:integration:local && npm run test:e2e",
+    "test:e2e": "npm run test:db && playwright test",
+    "test:e2e:ui": "npm run test:db && playwright test --ui",
     "test:integration": "node --test --test-concurrency=1 'server/**/*.test.js'",
     "test:integration:local": "npm run test:db && TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/suotar_test npm run test:integration",
     "test:db": "docker compose -f docker-compose.test.yml up -d --wait",
     "test:db:down": "docker compose -f docker-compose.test.yml down -v",
     "build": "APP_ENV=$NODE_ENV vite build",
     "start:dev": "nodemon index.js",
-    "test:build": "APP_ENV=$NODE_ENV vite build",
-    "test:clean": "docker compose -f docker-compose.e2e.yml rm -vf && docker compose -f docker-compose.e2e.yml build",
-    "e2e:compose": "docker compose -f docker-compose.e2e.yml -f docker-compose.e2e.local.yml",
-    "e2e:up": "npm run e2e:compose -- up -d --wait",
-    "e2e:spec": "npm run e2e:up && npm run e2e:compose -- exec -T e2e npx cypress run --headless --spec",
-    "e2e:down": "npm run e2e:compose -- down -v --remove-orphans",
     "cli": "node ./server/scripts/fixCompletionDates.js"
   },
   "dependencies": {
@@ -79,10 +69,9 @@
     "winston-loki": "6.1.7"
   },
   "devDependencies": {
-    "cypress": "15.20.1",
+    "@playwright/test": "1.65.1",
     "husky": "9.1.7",
     "nodemon": "3.1.14",
-    "npm-run-all": "4.1.5",
     "oxfmt": "0.63.0",
     "oxlint": "1.78.0"
   },
@@ -90,9 +79,11 @@
     "ignore": [
       "dist/*",
       "client/*",
-      "cypress/*",
+      "e2e/*",
       "index.html",
-      "vite.config.mjs"
+      "vite.config.mjs",
+      "test-results/*",
+      "playwright-report/*"
     ]
   },
   "engines": {

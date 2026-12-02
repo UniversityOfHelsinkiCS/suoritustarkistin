@@ -89,37 +89,38 @@ Get production data for debugging/development with
 ### Testing
 
 There are two suites: node:test integration tests for the backend (`server/**/*.test.js`)
-and Cypress E2E specs (`cypress/integration/e2e/`). CI runs `lint:quiet`,
-`test:integration` and `npm test`.
+and Playwright E2E tests (`e2e/`). Both use a throwaway Postgres on port 5433, which the
+scripts start for you and leave running so reruns are fast. CI runs `lint:quiet`,
+`test:integration` and `test:e2e`.
+
+```bash
+npm test                         # both suites
+npm run test:db:down             # when finished, discards the database
+```
 
 #### Integration tests
 
-These hit a real Postgres and TRUNCATE every table, so they refuse to run unless
-`TEST_DATABASE_URL` is set and differs from `DATABASE_URL`. CI gets its database from a
-service container; locally, use the wrapper that starts a throwaway one on port 5433:
+These TRUNCATE every table, so they refuse to run unless `TEST_DATABASE_URL` is set and
+differs from `DATABASE_URL`. CI gets its database from a service container; locally, use
+the wrapper:
 
 ```bash
 npm run test:integration:local   # test:db + TEST_DATABASE_URL + test:integration
-npm run test:db:down             # when finished, discards the volume
 ```
-
-The container is left running between invocations, so reruns are fast.
-`npm run test:integration` on its own is the CI entrypoint and expects the URL in the env.
 
 #### E2E tests
 
-`npm test` is the CI path: it rebuilds the image and runs the whole suite in docker
-(a few minutes). While iterating, prefer the warm-container loop, which reuses a running stack
-and takes ~15 s per spec:
+Playwright runs on your machine; install its browser once with
+`npx playwright install chromium`. The suite starts the app and the Sisu fake
+(`e2e-importer/`) itself, so nothing else needs to be running, and no secrets are needed:
 
 ```bash
-npm run e2e:spec -- cypress/integration/e2e/permissions.js
-npm run e2e:down    # when finished; REQUIRED before `npm test` (shared container names + ports)
+npm run test:e2e                              # the whole suite, about a minute
+npm run test:e2e -- e2e/permissions.spec.js   # one file
+npm run test:e2e:ui                           # UI mode: pick tests, watch, time-travel
 ```
 
-`npm run cypress:open` opens Cypress interactively. External dependencies are faked in
-E2E (`e2e-importer/` for Sisu, `client/utils/mockHeaders.js` for auth), so no secrets are
-needed.
+A failed run opens the HTML report, with a trace of each failure.
 
 ### Program Logic
 

@@ -55,5 +55,12 @@
     "no-prototype-builtins": "error",
     "no-inner-declarations": "error",
     "import/no-cycle": "error"
-  }
+  },
+  "overrides": [
+    {
+      // Playwright fixtures hand their value on through a callback named `use`, not React's hook
+      "files": ["e2e/**"],
+      "rules": { "react-hooks/rules-of-hooks": "off" }
+    }
+  ]
 }

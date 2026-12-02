@@ -91,7 +91,7 @@ if (!inProduction) {
     seedNoEntries,
     seedErilliskirjaus,
     seedDev
-  } = require('@server/controllers/cypressController')
+  } = require('@server/controllers/seedController')
 
   router.get('/seed/all', seedDatabaseForTests)
   router.get('/seed/no-entries', seedNoEntries)

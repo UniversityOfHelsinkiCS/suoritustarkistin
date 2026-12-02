@@ -33,7 +33,7 @@ initializeDatabaseConnection()
   .then(async () => {
     // A fresh dev database gets the dev seed, so the fake login has users and courses to show
     if (inDevelopment && !(await require('./models').users.count())) {
-      await require('./controllers/cypressController').seedDevelopmentData()
+      await require('./controllers/seedController').seedDevelopmentData()
     }
 
     const app = express()

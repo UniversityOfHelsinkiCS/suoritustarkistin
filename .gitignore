@@ -6,9 +6,8 @@ npm-debug.log
 sids.txt
 reports/
 .DS_Store
-cypress.env.json
-cypress/screenshots
-cypress/videos
+test-results/
+playwright-report/
 testdata.js
 .vscode/
 *.sql

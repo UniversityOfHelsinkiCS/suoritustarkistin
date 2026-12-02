@@ -10,7 +10,7 @@ enrolment and attainment data fetched from external services, then forwards them
 Cron jobs additionally poll MOOC courses weekly and register completions automatically.
 
 Express + Sequelize/Postgres backend, React + Redux (thunk) + MUI frontend, Vite build,
-Cypress E2E. Backend is CommonJS with `module-alias` path aliases: `@server` → `server/`,
+Playwright E2E. Backend is CommonJS with `module-alias` path aliases: `@server` → `server/`,
 `@shared` → `utils/`. Registered in `index.js`, declared in `package.json._moduleAliases`.
 
 ## Commands
@@ -19,19 +19,26 @@ Cypress E2E. Backend is CommonJS with `module-alias` path aliases: `@server` →
 npm run dev                    # full dev stack in docker (app :8000, adminer :8081)
 npm run lint                   # oxlint (pre-commit hook runs this)
 npm run format                 # oxfmt
-npm run test:integration       # node --test on server/**/*.test.js
-npm test                       # full Cypress E2E suite in docker (~5 min) — the CI path
-npm run cypress:open           # interactive Cypress
+npm test                       # everything: integration, then e2e
+npm run test:integration:local # node --test on server/**/*.test.js, against the test db
+npm run test:e2e               # Playwright, ~1 min; append a spec path to run just that file
+npm run test:e2e:ui            # Playwright UI mode: pick, watch and step through tests
+npm run test:db:down           # stop the test db when done
 ./scripts/get_prod_db.sh       # pull production data for local debugging
 ```
 
 Node 24 (`.nvmrc`, `engines`). `.npmrc` sets `ignore-scripts=true`, so husky hooks need
 `npm run prepare` manually after install. Requires a `.env` based on `.env.template` for dev.
 
-CI (`.github/workflows/ci.yml`) runs three jobs: `lint:quiet`, `test:integration`, `npm test`.
+CI (`.github/workflows/ci.yml`) runs three jobs: `lint:quiet`, `test:integration`, `test:e2e`.
 
-See `CLAUDE.local.md` for the fast per-spec E2E loop (`npm run e2e:spec`) — prefer it over
-`npm test` while iterating.
+E2E runs on the host (one-time `npx playwright install chromium`). Docker only provides the
+test Postgres (`docker-compose.test.yml`, :5433); `playwright.config.js` starts the importer
+mock (:8003) and the app (`NODE_ENV=test`, :8001, restarted by nodemon on server edits)
+itself, with every outside service pointed at the mock. Each test re-seeds through
+`/api/seed/*`, so they run one at a time and any single test can run alone (`-g`). A failure
+leaves a trace (`npx playwright show-trace`) and opens the HTML report; `E2E_SERVER_LOGS=1`
+adds the app's log to the output.
 
 ## Architecture
 
@@ -43,7 +50,7 @@ See `CLAUDE.local.md` for the fast per-spec E2E loop (`npm run e2e:spec`) — pr
 
 - **dev/test**: express listens on `PORT + 1`; `server/index.js` itself starts the Vite dev
   server on `PORT`, which proxies `/api` to express. Only the Vite port is published, so the
-  browser and Cypress hit `PORT`.
+  browser and Playwright hit `PORT`.
 - **production**: `vite build` output in `dist/` is served statically by express on `PORT`,
   with `app.get('/{*splat}')` for client-side routing. Shibboleth charset middleware is added.
 
@@ -53,10 +60,11 @@ after all routes but before the final 500 handler; the 404 handler catches unmat
 ### Auth & permissions
 
 `parseUser`/`currentUser` in `server/utils/middleware.js` build `req.user` from Shibboleth
-headers (`SHIBBOLETH_HEADERS`); in dev/test `client/utils/mockHeaders.js` fakes them from
-localStorage. Authorization is route-level middleware from `server/utils/permissions.js`:
-`checkGrader`, `checkAdmin`, `checkIdMatch`, per-resource checks (`deleteSingleEntry` etc.),
-and `checkToken` for the machine-to-machine `POST /api/create` endpoint (`SUOTAR_TOKEN`).
+headers (`SHIBBOLETH_HEADERS`); in dev `client/utils/fakeShibboleth.js` fakes them from
+localStorage, and `e2e/fixtures.js` sets the same item for tests. Authorization is route-level
+middleware from `server/utils/permissions.js`: `checkGrader`, `checkAdmin`, `checkIdMatch`,
+per-resource checks (`deleteSingleEntry` etc.), and `checkToken` for the machine-to-machine
+`POST /api/create` endpoint (`SUOTAR_TOKEN`).
 Routes are grouped into sub-routers by required permission in `server/utils/routes.js`.
 
 ### Data pipeline
@@ -99,10 +107,10 @@ setting `IN_MAINTENANCE` also flips the client into `MaintenanceView` via `GET /
 ### Database
 
 Sequelize models auto-loaded and associated in `server/models/index.js`; connection config per
-`NODE_ENV` in `config/config.js` (test hardcodes `postgres://…@e2e-db:5432`). Schema changes go
+`NODE_ENV` in `config/config.js` (test reads `TEST_DATABASE_URL`). Schema changes go
 in `migrations/` (umzug, run on startup from `server/database/connection.js`) — never edit an
-applied migration. `server/controllers/cypressController.js` exposes `/api/seed/*` test-data
-routes **only** outside production; every Cypress spec re-seeds through them.
+applied migration. `server/controllers/seedController.js` exposes `/api/seed/*` test-data
+routes **only** outside production; every e2e test re-seeds through them.
 
 ### Client
 

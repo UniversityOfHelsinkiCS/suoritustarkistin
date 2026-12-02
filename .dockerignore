@@ -7,4 +7,6 @@ sids.txt
 reports/
 docker-compose.yml
 .DS_Store
-cypress/videos
+e2e
+test-results
+playwright-report

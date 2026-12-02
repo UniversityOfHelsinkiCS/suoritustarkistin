@@ -63,7 +63,7 @@ const filterAYCodes = (courses) => courses.filter((course) => !course.courseCode
 
 const defineCourseOptions = (courses, extra) => {
   if (extra) return formatCoursesForSelection(courses.filter(canBeUsedAsExtra))
-  return formatCoursesForSelection(courses.filter(({ useAsExtra }) => !useAsExtra))
+  return formatCoursesForSelection(courses.filter((course) => !canBeUsedAsExtra(course)))
 }
 
 const parseRawEntries = (rawEntries) => {

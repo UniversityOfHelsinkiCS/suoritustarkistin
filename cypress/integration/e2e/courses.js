@@ -72,8 +72,8 @@ describe('Creating and assigning courses work', function () {
 
     // With nobody picked, the picker asks for a choice until someone is
     cy.get('[data-cy=add-course-grader]')
-      .should('have.attr', 'data-needs-pick')
-      .and('contain', 'Choose who grades this course in Suotar')
+      .should('contain', 'Choose who grades this course in Suotar')
+      .and('have.attr', 'data-needs-pick')
 
     // The responsible persons come first in the picker, each with their roles
     picker().click()
@@ -83,8 +83,8 @@ describe('Creating and assigning courses work', function () {
     option('Gunnar Grader').should('contain', 'responsible-teacher').click()
     cy.get('[data-cy=add-course-grader]').should('contain', 'Gunnar Grader')
     cy.get('[data-cy=add-course-grader]')
-      .should('not.have.attr', 'data-needs-pick')
-      .and('not.contain', 'Choose who grades this course in Suotar')
+      .should('not.contain', 'Choose who grades this course in Suotar')
+      .and('not.have.attr', 'data-needs-pick')
 
     // The list stays open through picking and unpicking
     option('Tiina Teacher').click()

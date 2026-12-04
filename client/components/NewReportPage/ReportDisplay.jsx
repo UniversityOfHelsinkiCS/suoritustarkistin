@@ -1,7 +1,8 @@
+import IconLabel from '@client/components/IconLabel'
 import { celledBorders } from '@client/components/tableStyles'
 import { parseCSV } from '@client/utils/inputParser'
 import { setNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
-import { effectiveCredits } from '@client/utils/reportCredits'
+import { courseCreditsText, effectiveCredits } from '@client/utils/reportCredits'
 import BlockIcon from '@mui/icons-material/Block'
 import DeleteIcon from '@mui/icons-material/Delete'
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
@@ -11,7 +12,7 @@ import {
   isValidStudentId,
   isValidGrade,
   isValidCreditAmount,
-  isWithinCreditRange,
+  doesNotMatchCourseCredits,
   isValidLanguage,
   isValidDate,
   isFutureDate,
@@ -48,8 +49,7 @@ const getStudentIdCell = (studentId, duplicate) => {
   if (duplicate) {
     return (
       <TableCell style={invalidStyle}>
-        <BlockIcon fontSize="small" />
-        {studentId} DUPLICATE!
+        <IconLabel icon={<BlockIcon />}>{studentId} DUPLICATE!</IconLabel>
       </TableCell>
     )
   }
@@ -58,8 +58,7 @@ const getStudentIdCell = (studentId, duplicate) => {
   }
   return (
     <TableCell style={invalidStyle}>
-      <BlockIcon fontSize="small" />
-      {studentId}
+      <IconLabel icon={<BlockIcon />}>{studentId}</IconLabel>
     </TableCell>
   )
 }
@@ -71,8 +70,7 @@ const getGradeCell = (grade, defaultGrade) => {
     }
     return (
       <TableCell style={invalidStyle}>
-        <BlockIcon fontSize="small" />
-        {grade}
+        <IconLabel icon={<BlockIcon />}>{grade}</IconLabel>
       </TableCell>
     )
   }
@@ -82,21 +80,37 @@ const getGradeCell = (grade, defaultGrade) => {
 
   return (
     <TableCell style={invalidStyle}>
-      <BlockIcon fontSize="small" />
-      Add grade
+      <IconLabel icon={<BlockIcon />}>Add grade</IconLabel>
     </TableCell>
   )
 }
 
 const getCreditCell = (credits, course) => {
   if (credits) {
-    if (isValidCreditAmount(credits) && isWithinCreditRange(course, credits)) {
+    if (isValidCreditAmount(credits)) {
+      if (doesNotMatchCourseCredits(course, credits)) {
+        return (
+          <Tooltip
+            enterDelay={300}
+            leaveDelay={500}
+            title={
+              <p>
+                Credits <strong>do not match the {courseCreditsText(course)} op of the course</strong>, check that they
+                are correct. Adding completions with these credits is still possible.
+              </p>
+            }
+          >
+            <TableCell style={warningStyle}>
+              <IconLabel icon={<PriorityHighIcon />}>{commify(credits)}</IconLabel>
+            </TableCell>
+          </Tooltip>
+        )
+      }
       return <TableCell style={validStyle}>{commify(credits)}</TableCell>
     }
     return (
       <TableCell style={invalidStyle}>
-        <BlockIcon fontSize="small" />
-        {credits}
+        <IconLabel icon={<BlockIcon />}>{credits}</IconLabel>
       </TableCell>
     )
   }
@@ -114,8 +128,7 @@ const getLanguageCell = (language, course) => {
     }
     return (
       <TableCell style={invalidStyle}>
-        <BlockIcon fontSize="small" />
-        {language}
+        <IconLabel icon={<BlockIcon />}>{language}</IconLabel>
       </TableCell>
     )
   }
@@ -158,8 +171,9 @@ const getDateCell = (date) => {
           }
         >
           <TableCell style={warningStyle}>
-            <PriorityHighIcon fontSize="small" />
-            {`${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`}
+            <IconLabel
+              icon={<PriorityHighIcon />}
+            >{`${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`}</IconLabel>
           </TableCell>
         </Tooltip>
       )
@@ -172,15 +186,13 @@ const getDateCell = (date) => {
     if (isDateObject(date)) {
       return (
         <TableCell style={invalidStyle}>
-          <BlockIcon fontSize="small" />
-          {`${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`}
+          <IconLabel icon={<BlockIcon />}>{`${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`}</IconLabel>
         </TableCell>
       )
     }
     return (
       <TableCell style={invalidStyle}>
-        <BlockIcon fontSize="small" />
-        {date}
+        <IconLabel icon={<BlockIcon />}>{date}</IconLabel>
       </TableCell>
     )
   }
@@ -196,8 +208,7 @@ const getErrorCell = (newRawEntries, studentId, courseCode) => {
     if (failedRow) {
       return (
         <TableCell style={invalidStyle}>
-          <BlockIcon fontSize="small" />
-          {failedRow.message}
+          <IconLabel icon={<BlockIcon />}>{failedRow.message}</IconLabel>
         </TableCell>
       )
     }

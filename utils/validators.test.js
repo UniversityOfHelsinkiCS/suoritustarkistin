@@ -1,7 +1,7 @@
 const { test, describe } = require('node:test')
 const assert = require('node:assert')
 
-const { areValidNewRawEntries } = require('./validators')
+const { areValidNewRawEntries, doesNotMatchCourseCredits } = require('./validators')
 
 const ROW = { studentId: '010000003', grade: '3', credits: '', language: '', course: '', duplicate: false }
 
@@ -50,4 +50,22 @@ describe('a row is invalid with', () => {
       assert.equal(isValid(row), false)
     })
   }
+})
+
+describe('credits do not match the course', () => {
+  const course = { credits: '5,0' }
+  const kopa = { ...course, isKopa: true, minCredits: '1', maxCredits: '10' }
+
+  test('when they are another amount', () => {
+    assert.equal(doesNotMatchCourseCredits(course, '4'), true)
+  })
+
+  test('not when the same amount is written otherwise', () => {
+    assert.equal(doesNotMatchCourseCredits(course, '5'), false)
+  })
+
+  test('on a KOPA course, only when outside its range', () => {
+    assert.equal(doesNotMatchCourseCredits(kopa, '4'), false)
+    assert.equal(doesNotMatchCourseCredits(kopa, '12'), true)
+  })
 })

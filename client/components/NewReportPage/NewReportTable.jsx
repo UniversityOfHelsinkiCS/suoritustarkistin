@@ -1,3 +1,4 @@
+import IconLabel from '@client/components/IconLabel'
 import NotificationMessage from '@client/components/Message'
 import { celledBorders } from '@client/components/tableStyles'
 import { resetNewRawEntriesConfirmAction, resetNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
@@ -8,8 +9,10 @@ import {
   openReport,
   sendMissingEnrollmentEmail
 } from '@client/utils/redux/sisReportsReducer'
+import { courseCreditsText } from '@client/utils/reportCredits'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
+import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
 import SaveIcon from '@mui/icons-material/Save'
 import SendIcon from '@mui/icons-material/Send'
 import {
@@ -29,6 +32,7 @@ import {
   Tooltip,
   Typography
 } from '@mui/material'
+import { doesNotMatchCourseCredits } from '@shared/validators'
 import moment from 'moment'
 import { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -48,6 +52,9 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center'
+  },
+  unmatchedCredits: {
+    backgroundColor: '#f7d96a'
   }
 }
 
@@ -136,6 +143,7 @@ export default ({ rows, batchId }) => {
   const dateHasChanged = rows.some(
     ({ entry, attainmentDate }) => !moment(attainmentDate).isSame(moment(entry.completionDate), 'day')
   )
+  const creditsDoNotMatch = rows.some(({ credits, course }) => doesNotMatchCourseCredits(course, credits))
 
   useEffect(() => {
     if (sent && !pending && !(error || {}).genericError) {
@@ -204,6 +212,15 @@ export default ({ rows, batchId }) => {
       </Alert>
     ) : null
 
+  const UnmatchedCreditsInfo = () =>
+    creditsDoNotMatch ? (
+      <Alert severity="warning" sx={styles.missingEnrolmentInfo}>
+        One or more completion has credits that do not match the credits of the course in Suotar.
+        <br />
+        The unmatched credits are highlighted. Please check them before approving.
+      </Alert>
+    ) : null
+
   const CompletionDate = ({ attainmentDate, completionDate }) =>
     completionDate ? (
       <div style={styles.completionDate}>
@@ -239,6 +256,7 @@ export default ({ rows, batchId }) => {
         </p>
         <MissingEnrollmentsInfo />
         <ChangedDateInfo />
+        <UnmatchedCreditsInfo />
       </Box>
       {sent && error ? (
         <Box>
@@ -280,7 +298,15 @@ export default ({ rows, batchId }) => {
                 </TableCell>
                 <TableCell>{rawEntry.language}</TableCell>
                 <TableCell>{getGraderName(rawEntry.graderId, graders)}</TableCell>
-                <TableCell>{rawEntry.credits}</TableCell>
+                {doesNotMatchCourseCredits(rawEntry.course, rawEntry.credits) ? (
+                  <Tooltip title={`The course has ${courseCreditsText(rawEntry.course)} op in Suotar`}>
+                    <TableCell sx={styles.unmatchedCredits}>
+                      <IconLabel icon={<PriorityHighIcon />}>{rawEntry.credits}</IconLabel>
+                    </TableCell>
+                  </Tooltip>
+                ) : (
+                  <TableCell>{rawEntry.credits}</TableCell>
+                )}
                 <TableCell>{rawEntry.course.name}</TableCell>
                 <TableCell>{getCourseUnitRealisationName(entry)}</TableCell>
                 <TableCell padding="none">

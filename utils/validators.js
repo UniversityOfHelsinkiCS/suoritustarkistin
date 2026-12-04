@@ -58,10 +58,18 @@ const creditsToNumber = (credits) => parseFloat(String(credits).replace(',', '.'
 // Only a KOPA course can have a credit range; any other course takes whatever its rows say
 export const hasCreditRange = (course) => Boolean(course?.isKopa && course.minCredits && course.maxCredits)
 
-export const isWithinCreditRange = (course, credits) => {
+const isWithinCreditRange = (course, credits) => {
   if (!hasCreditRange(course)) return true
   const amount = creditsToNumber(credits)
   return amount >= creditsToNumber(course.minCredits) && amount <= creditsToNumber(course.maxCredits)
+}
+
+// Worth a warning, not a refusal: the amounts in Suotar can be out of date
+export const doesNotMatchCourseCredits = (course, credits) => {
+  if (!credits) return false
+  if (hasCreditRange(course)) return !isWithinCreditRange(course, credits)
+  if (!course?.credits) return false
+  return creditsToNumber(credits) !== creditsToNumber(course.credits)
 }
 
 const isValidCreditRange = ({ minCredits, maxCredits, credits }) => {

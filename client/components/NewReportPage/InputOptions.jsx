@@ -1,13 +1,13 @@
 import { getAllCoursesAction, getUsersCoursesAction } from '@client/utils/redux/coursesReducer'
 import { getAllGradersAction, getUsersGradersAction } from '@client/utils/redux/gradersReducer'
 import { setNewRawEntriesAction, sendNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
-import { effectiveCredits, isValidReportCredits } from '@client/utils/reportCredits'
+import { isValidReportCredits } from '@client/utils/reportCredits'
 
 import 'react-datepicker/dist/react-datepicker.css'
 
 import { Alert, Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
 import { canBeUsedAsExtra } from '@shared/common'
-import { areValidNewRawEntries, isWithinCreditRange, hasCreditRange } from '@shared/validators'
+import { areValidNewRawEntries, hasCreditRange } from '@shared/validators'
 import * as _ from 'lodash'
 import { useEffect, useState } from 'react'
 import DatePicker from 'react-datepicker'
@@ -132,19 +132,9 @@ export default ({ extra, parseCSV }) => {
   }, [user, dispatch])
 
   useEffect(() => {
-    const reportCourse = courses.find((course) => course.id === newRawEntries.courseId)
-    const courseOf = (row) => (row.course ? courses.find((c) => c.courseCode === row.course) : reportCourse)
-    const creditsFit = (newRawEntries.data || []).every((row) =>
-      isWithinCreditRange(courseOf(row), effectiveCredits(row, newRawEntries, courseOf(row)))
-    )
-    if (
-      areValidNewRawEntries(parseRawEntries(newRawEntries)) &&
-      creditsFit &&
-      isValidReportCredits(newRawEntries, reportCourse)
-    )
-      setIsValid(true)
+    if (areValidNewRawEntries(parseRawEntries(newRawEntries)) && isValidReportCredits(newRawEntries)) setIsValid(true)
     else setIsValid(false)
-  }, [newRawEntries, courses])
+  }, [newRawEntries])
 
   const handleGraderSelection = (e, data) => {
     dispatch(setNewRawEntriesAction({ ...newRawEntries, graderId: data.value }))
@@ -250,7 +240,7 @@ export default ({ extra, parseCSV }) => {
               placeholder={selectedCourse.credits}
               value={newRawEntries.reportCredits || ''}
               onChange={(e) => dispatch(setNewRawEntriesAction({ ...newRawEntries, reportCredits: e.target.value }))}
-              error={!isValidReportCredits(newRawEntries, selectedCourse)}
+              error={!isValidReportCredits(newRawEntries)}
               helperText={
                 hasCreditRange(selectedCourse)
                   ? `${selectedCourse.minCredits}–${selectedCourse.maxCredits} op`

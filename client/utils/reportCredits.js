@@ -1,4 +1,4 @@
-import { isValidCreditAmount, isWithinCreditRange } from '@shared/validators'
+import { hasCreditRange, isValidCreditAmount } from '@shared/validators'
 
 /**
  * The credits a report row ends up with: its own, else the report's Credits field (offered
@@ -11,6 +11,8 @@ export const effectiveCredits = (row, rawEntries, course) => {
   return course?.credits
 }
 
-export const isValidReportCredits = (rawEntries, course) =>
-  !rawEntries.reportCredits ||
-  (isValidCreditAmount(rawEntries.reportCredits) && isWithinCreditRange(course, rawEntries.reportCredits))
+export const isValidReportCredits = (rawEntries) =>
+  !rawEntries.reportCredits || isValidCreditAmount(rawEntries.reportCredits)
+
+export const courseCreditsText = (course) =>
+  hasCreditRange(course) ? `${course.minCredits}–${course.maxCredits}` : course.credits

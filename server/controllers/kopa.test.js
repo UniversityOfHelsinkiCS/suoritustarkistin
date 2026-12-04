@@ -270,13 +270,9 @@ describe('the credit range of a KOPA course', () => {
     })
   }
 
-  test('lets a report through with credits inside it', async () => {
-    const { status, body } = await reportCredits('7,5')
+  // Only a warning in the form: the range in Suotar can be out of date
+  test('lets a report through with credits outside it', async () => {
+    const { status, body } = await reportCredits('12')
     assert.equal(status, 200, JSON.stringify(body))
-  })
-
-  test('refuses a report with credits outside it', async () => {
-    const { body } = await reportCredits('12')
-    assert.match(body.error, /12 credits for 015448314 is outside the 1–10 credits of TKT90001/)
   })
 })

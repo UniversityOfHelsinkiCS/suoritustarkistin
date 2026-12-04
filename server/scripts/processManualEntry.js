@@ -1,7 +1,7 @@
 const logger = require('@server/utils/logger')
 const { getBatchId } = require('@shared/common')
 const db = require('../models/index')
-const { isValidStudentId, isValidGrade, isValidCreditAmount, isWithinCreditRange } = require('../../utils/validators')
+const { isValidStudentId, isValidGrade, isValidCreditAmount } = require('../../utils/validators')
 const { processEntries } = require('./processEntries')
 const processExtraEntries = require('./processExtraEntries')
 
@@ -44,11 +44,6 @@ const processManualEntry = async ({ graderId, reporterId, courseId, date, data }
     }
 
     const credits = rawEntry.credits ? rawEntry.credits : entryCourse.credits
-    if (!isWithinCreditRange(entryCourse, credits)) {
-      throw new Error(
-        `${credits} credits for ${rawEntry.studentId} is outside the ${entryCourse.minCredits}–${entryCourse.maxCredits} credits of ${entryCourse.courseCode}`
-      )
-    }
 
     return {
       studentNumber: rawEntry.studentId,

@@ -50,7 +50,7 @@ beforeEach(async () => {
   grader = await db.users.create({ name: 'grader', uid: 'grader', employeeId: '9111111', isGrader: true })
 })
 
-const run = async ({ gradeScale, grade, courseUnitGradeScale }) => {
+const run = async ({ gradeScale, grade, courseUnitGradeScale, courseUnits }) => {
   const course = await db.courses.create({
     name: 'KOPA',
     courseCode: 'TKT90001',
@@ -59,9 +59,11 @@ const run = async ({ gradeScale, grade, courseUnitGradeScale }) => {
     gradeScale,
     isKopa: true
   })
-  answerImporter({
-    TKT90001: courseUnit('TKT90001', courseUnitGradeScale ? { gradeScaleId: courseUnitGradeScale } : {})
-  })
+  answerImporter(
+    courseUnits ?? {
+      TKT90001: courseUnit('TKT90001', courseUnitGradeScale ? { gradeScaleId: courseUnitGradeScale } : {})
+    }
+  )
   const rawEntry = await db.raw_entries.create({
     studentNumber: STUDENT.studentNumber,
     batchId: 'TKT90001-extra',
@@ -127,4 +129,21 @@ describe('a grade that cannot be registered', () => {
     assert.deepEqual(success, [])
     assert.match(failed[0].message, /Invalid grade "3".*Available grades are: Hyv\./)
   })
+})
+
+describe('a course with no course unit valid today in Sisu', () => {
+  for (const [situation, courseUnits] of [
+    [
+      'only an ended version',
+      { TKT90001: courseUnit('TKT90001', { validityPeriod: { startDate: '2020-08-01', endDate: '2021-08-01' } }) }
+    ],
+    ['no course unit at all', {}]
+  ]) {
+    test(`fails the row with ${situation}`, async () => {
+      const { failed, success } = await run({ gradeScale: 'sis-hyl-hyv', grade: 'Hyv.', courseUnits })
+
+      assert.deepEqual(success, [])
+      assert.match(failed[0].message, /No course unit valid today in Sisu for TKT90001/)
+    })
+  }
 })

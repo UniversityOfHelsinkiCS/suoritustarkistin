@@ -93,13 +93,22 @@ const processExtraEntries = async (createdRawEntries) => {
     }
 
     const { courseCode } = course
-    const courseUnit = getActiveCourseUnitId(courseUnits[courseCode])
+    const courseUnit = getActiveCourseUnitId(courseUnits[courseCode] || [])
+    if (!courseUnit) {
+      failed.push({
+        id: rawEntry.id,
+        studentNumber: rawEntry.studentNumber,
+        courseCode,
+        message: `No course unit valid today in Sisu for ${courseCode}`
+      })
+      return
+    }
 
     const studyRightsForPerson = studyRights.filter(({ personId }) => student.id === personId)
     let { id: studyRightId } = resolveStudyRight(
       studyRightsForPerson,
       rawEntry.attainmentDate,
-      courseUnit?.organisationCodes
+      courseUnit.organisationCodes
     )
     if (!studyRightId)
       [studyRightId, completionDate] = getClosestStudyRight(studyRightsForPerson, rawEntry.attainmentDate)

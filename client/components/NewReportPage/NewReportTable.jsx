@@ -3,6 +3,7 @@ import { celledBorders } from '@client/components/tableStyles'
 import { resetNewRawEntriesConfirmAction, resetNewRawEntriesAction } from '@client/utils/redux/newRawEntriesReducer'
 import {
   handleBatchDeletionAction,
+  handleEntryDeletionAction,
   sendEntriesToSisAction,
   openReport,
   sendMissingEnrollmentEmail
@@ -16,6 +17,7 @@ import {
   Box,
   Button,
   Divider,
+  IconButton,
   Paper,
   Popover,
   Stack,
@@ -125,7 +127,7 @@ const SendButton = ({ onlyMissingEnrollments, pending, send, confirmAnchor, setC
 export default ({ rows, batchId }) => {
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { pending, error } = useSelector((state) => state.sisReports)
+  const { pending, singleBatchPending, error } = useSelector((state) => state.sisReports)
   const graderId = useSelector((state) => state.newRawEntries.graderId)
   const graders = useSelector((state) => state.graders.data)
   const [sent, setSent] = useState(false)
@@ -256,6 +258,7 @@ export default ({ rows, batchId }) => {
               <TableCell>Credits</TableCell>
               <TableCell>Course name</TableCell>
               <TableCell>Course realisation name</TableCell>
+              <TableCell />
             </TableRow>
           </TableHead>
           <TableBody data-cy="confirm-entries-table">
@@ -280,6 +283,21 @@ export default ({ rows, batchId }) => {
                 <TableCell>{rawEntry.credits}</TableCell>
                 <TableCell>{rawEntry.course.name}</TableCell>
                 <TableCell>{getCourseUnitRealisationName(entry)}</TableCell>
+                <TableCell padding="none">
+                  <Tooltip title="Remove from the report">
+                    <span>
+                      <IconButton
+                        size="small"
+                        aria-label="Remove from the report"
+                        data-cy="confirm-entries-remove-row"
+                        disabled={pending || singleBatchPending || rows.length === 1}
+                        onClick={() => dispatch(handleEntryDeletionAction(rawEntry.id))}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -104,9 +104,8 @@ const deleteSingleEntry = (req, res, next) =>
         attributes: ['graderId', 'reporterId']
       })
       if (!rawEntry) return false
-      if (!isOwnEntry(req.user, rawEntry)) return false
-      if (rawEntry.entry?.sent) return false
-      return rawEntry.entry?.missingEnrolment || rawEntry.extraEntry?.id
+      if (rawEntry.entry?.sent || rawEntry.extraEntry?.sent) return false
+      return isOwnEntry(req.user, rawEntry)
     },
     'Unauthorized access'
   )

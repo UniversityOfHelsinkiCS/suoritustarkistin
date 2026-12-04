@@ -82,6 +82,15 @@ export default (state = initialState, action) => {
         error: null,
         entriesToConfirm: {}
       }
+    case 'DELETE_SINGLE_ENTRY_SUCCESS':
+      if (!state.entriesToConfirm.rows) return state
+      return {
+        ...state,
+        entriesToConfirm: {
+          ...state.entriesToConfirm,
+          rows: state.entriesToConfirm.rows.filter(({ id }) => String(id) !== String(action.response.id))
+        }
+      }
     case 'IMPORT_STUDENTS_ATTEMPT':
       return {
         ...state,

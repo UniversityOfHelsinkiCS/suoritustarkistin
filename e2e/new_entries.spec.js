@@ -37,6 +37,28 @@ test.describe('completions', () => {
     await expect(page.getByTestId('report-sent')).toHaveText(/^\d{2}\.\d{2}\.\d{4}$/)
   })
 
+  test('a grader removes a row before approving the report', async ({ page, request, loginAs }) => {
+    await assignGrader(request, 'TKT10002', 'grader')
+    await loginAs('grader')
+    await page.goto('/')
+
+    await fillReport(page, { rows: '014979622;0;\n015448314;3', course: 'Ohjelmoinnin perusteet (TKT10002)' })
+
+    const confirmation = page.getByTestId('confirm-entries-table')
+    await expect(confirmation.getByRole('row')).toHaveCount(2)
+    await confirmation
+      .getByRole('row')
+      .filter({ hasText: '014979622' })
+      .getByRole('button', { name: 'Remove from the report' })
+      .click()
+    await expect(confirmation.getByRole('row')).toHaveCount(1)
+    await expect(confirmation).toContainText('015448314')
+
+    await page.getByTestId('confirm-entries-send-missing-enrolment').click()
+
+    await expect(page.getByTestId('report-student-number')).toHaveText('015448314')
+  })
+
   test('cancelling the confirmation deletes the report', async ({ page, loginAs }) => {
     await loginAs('admin', { adminMode: true })
     await page.goto('/')

@@ -1,7 +1,6 @@
 const moment = require('moment')
-const { flatten } = require('lodash')
+const { flatten, minBy } = require('lodash')
 
-const MATLU_CODE = 'H50'
 const OPEN_UNIVERSITY_CODE = 'H930'
 const TERM_STARTDATE = '08-01'
 
@@ -21,47 +20,41 @@ const resolveTerm = (attainmentDate) => {
 const isOpenUniversity = (studyRight) => studyRight?.organisation?.code === OPEN_UNIVERSITY_CODE
 
 /**
- * Filter study right which is within given attainment date and after the grant date of studyright.
- * Filter study right where the student has registered ATTENDING or is an open university one (these do not include term registrations)
- * Take primarily Matlu studyright, if none active exists, take any studyright
- * If none found return empty object.
+ * The study right valid on the attainment date and granted by then; {} if there is none.
+ * courseOrganisationCodes are the course unit's organisations and those above them.
  */
-const resolveStudyRight = (studyRights, attainmentDate) => {
+const resolveStudyRight = (studyRights, attainmentDate, courseOrganisationCodes = []) => {
   const attDate = moment(attainmentDate)
   const { attainmentStartYear, attainmentTermIndex } = resolveTerm(attDate)
 
-  const filterByAttainmentDate = ({ valid, grantDate }) =>
+  const isValidOnAttainmentDate = ({ valid, grantDate }) =>
     moment(valid.startDate).isSameOrBefore(attDate) &&
     moment(valid.endDate).isAfter(attDate) &&
     moment(grantDate).isSameOrBefore(attDate)
 
-  const filterByTermRegistration = (studyRight) => {
-    if (isOpenUniversity(studyRight)) return true
-    const registrations = studyRight.term_registrations?.termRegistrations
-    if (!registrations) return false
-
-    return registrations.some((registration) => {
-      if (!registration || !registration.studyTerm) return false
-      const { studyTerm, termRegistrationType } = registration
-      const { studyYearStartYear, termIndex } = studyTerm
-      if (
-        termRegistrationType === 'ATTENDING' &&
-        studyYearStartYear === attainmentStartYear &&
-        termIndex === attainmentTermIndex
+  const registrationTypes = (studyRight) =>
+    (studyRight.term_registrations?.termRegistrations || [])
+      .filter(
+        (registration) =>
+          registration?.studyTerm?.studyYearStartYear === attainmentStartYear &&
+          registration.studyTerm.termIndex === attainmentTermIndex
       )
-        return true
-    })
+      .map(({ termRegistrationType }) => termRegistrationType)
+
+  // Study right selection is prioritised by a weighted score, lowest score wins:
+  // 1. Not registered as non-attending
+  // 2. Faculty matches course
+  // 3. Registered as attending
+  const rank = (studyRight) => {
+    const types = registrationTypes(studyRight)
+    const registeredAttending = types.some((type) => type === 'ATTENDING')
+    const notAttending = types.length > 0 && !registeredAttending
+    const ofCourseFaculty = courseOrganisationCodes.includes(studyRight.organisation?.code)
+    const attending = registeredAttending || isOpenUniversity(studyRight)
+    return (notAttending ? 4 : 0) + (ofCourseFaculty ? 0 : 2) + (attending ? 0 : 1)
   }
 
-  const filtered = studyRights.filter(filterByAttainmentDate).filter(filterByTermRegistration)
-
-  const matluRights = filtered.filter(({ organisation }) => organisation.code === MATLU_CODE)
-
-  if (!matluRights.length) {
-    return filtered[0] || {}
-  }
-
-  return matluRights[0] || {}
+  return minBy(studyRights.filter(isValidOnAttainmentDate), rank) || {}
 }
 
 /**

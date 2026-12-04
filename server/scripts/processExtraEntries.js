@@ -92,12 +92,17 @@ const processExtraEntries = async (createdRawEntries) => {
       return
     }
 
-    const studyRightsForPerson = studyRights.filter(({ personId }) => student.id === personId)
-    let { id: studyRightId } = resolveStudyRight(studyRightsForPerson, rawEntry.attainmentDate)
-    if (!studyRightId)
-      [studyRightId, completionDate] = getClosestStudyRight(studyRightsForPerson, rawEntry.attainmentDate)
     const { courseCode } = course
     const courseUnit = getActiveCourseUnitId(courseUnits[courseCode])
+
+    const studyRightsForPerson = studyRights.filter(({ personId }) => student.id === personId)
+    let { id: studyRightId } = resolveStudyRight(
+      studyRightsForPerson,
+      rawEntry.attainmentDate,
+      courseUnit?.organisationCodes
+    )
+    if (!studyRightId)
+      [studyRightId, completionDate] = getClosestStudyRight(studyRightsForPerson, rawEntry.attainmentDate)
 
     // The scale Sisu has for the course unit wins; Suotar's own setting is the fallback
     const gradeScaleId = courseUnit.gradeScaleId || course.gradeScale || DEFAULT_GRADE_SCALE

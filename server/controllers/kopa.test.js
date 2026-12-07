@@ -274,5 +274,9 @@ describe('the credit range of a KOPA course', () => {
   test('lets a report through with credits outside it', async () => {
     const { status, body } = await reportCredits('12')
     assert.equal(status, 200, JSON.stringify(body))
+    assert.deepEqual(
+      body.rows.map(({ credits }) => credits),
+      ['12']
+    )
   })
 })

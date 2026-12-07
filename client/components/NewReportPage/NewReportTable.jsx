@@ -299,7 +299,7 @@ export default ({ rows, batchId }) => {
                 <TableCell>{rawEntry.language}</TableCell>
                 <TableCell>{getGraderName(rawEntry.graderId, graders)}</TableCell>
                 {doesNotMatchCourseCredits(rawEntry.course, rawEntry.credits) ? (
-                  <Tooltip title={`The course has ${courseCreditsText(rawEntry.course)} op in Suotar`}>
+                  <Tooltip describeChild title={`The course has ${courseCreditsText(rawEntry.course)} op in Suotar`}>
                     <TableCell sx={styles.unmatchedCredits}>
                       <IconLabel icon={<PriorityHighIcon />}>{rawEntry.credits}</IconLabel>
                     </TableCell>

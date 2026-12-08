@@ -111,6 +111,11 @@
       "personId": "otm-c2ed29e2-e472-495d-bee7-abe533450a26",
       "code": "TKT10003",
       "enrolments": []
+    },
+    {
+      "personId": "otm-c2ed29e2-e472-495d-bee7-abe533450a26",
+      "code": "TKT10002",
+      "enrolments": []
     }
   ],
   "studyRights": [

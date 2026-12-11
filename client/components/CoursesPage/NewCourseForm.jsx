@@ -1,3 +1,4 @@
+import AcceptorFacultyField from '@client/components/CoursesPage/AcceptorFacultyField'
 import GraderPicker, { useGraderCandidates } from '@client/components/CoursesPage/GraderPicker'
 import Help from '@client/components/CoursesPage/Help'
 import { useSisuCourse } from '@client/components/CoursesPage/sisuCourse'
@@ -150,8 +151,8 @@ export default ({ close }) => {
                   setData({
                     ...data,
                     isKopa: e.target.checked,
-                    // The range only means something on a KOPA course
-                    ...(e.target.checked ? {} : { minCredits: null, maxCredits: null })
+                    // The range and the acceptor only mean something on a KOPA course
+                    ...(e.target.checked ? {} : { minCredits: null, maxCredits: null, acceptorFaculty: null })
                   })
                 }
               />
@@ -188,6 +189,7 @@ export default ({ close }) => {
             />
           </Stack>
         ) : null}
+        {data.isKopa ? <AcceptorFacultyField data={data} setData={setData} /> : null}
         {isAdmin ? (
           <>
             <FormControlLabel

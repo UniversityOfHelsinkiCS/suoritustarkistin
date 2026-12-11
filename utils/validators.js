@@ -1,5 +1,6 @@
 import moment from 'moment'
 
+import { facultyByCode } from './common.js'
 // Extension required: node's ESM loader resolves this file too, via require(esm)
 import { validate as validateCronExpression } from './cronSchedule.js'
 
@@ -105,6 +106,7 @@ export const isValidCourse = (course) => {
   if (!isValidCreditRange(course)) return false
   if (!areValidGraders(course.graders)) return false
   if (!isValidGradeScale(course.gradeScale)) return false
+  if (course.acceptorFaculty && !facultyByCode(course.acceptorFaculty)) return false
   return true
 }
 

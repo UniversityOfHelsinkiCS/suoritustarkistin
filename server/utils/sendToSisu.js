@@ -9,6 +9,7 @@ const db = require('../models/index')
 const { getAcceptorPersons } = require('../services/importer')
 const { httpAgent, httpsAgent } = require('../config/httpAgents')
 const { ALLOW_SEND_TO_SISU } = require('./common')
+const { facultyByCode } = require('@shared/common')
 
 const URLS = {
   entries: 'suotar/',
@@ -124,12 +125,19 @@ const entriesToRequestData = (entries, acceptors) =>
     }
   })
 
+const APPROVED_BY = 'urn:code:attainment-acceptor-type:approved-by'
+
+// Sisu takes a name in place of a person as an acceptor
+const extraEntryAcceptor = ({ verifierPersonId, rawEntry: { course } }) => {
+  const faculty = course.isKopa && facultyByCode(course.acceptorFaculty)
+  return faculty ? { roleUrn: APPROVED_BY, text: faculty.name } : { roleUrn: APPROVED_BY, personId: verifierPersonId }
+}
+
 const extraEntriesToRequestData = (extraEntries) =>
   extraEntries.map((entry) => {
     const {
       id,
       personId,
-      verifierPersonId,
       completionLanguage,
       courseUnitId,
       gradeScaleId,
@@ -140,7 +148,7 @@ const extraEntriesToRequestData = (extraEntries) =>
     } = entry
 
     return {
-      acceptorPersons: [{ roleUrn: 'urn:code:attainment-acceptor-type:approved-by', personId: verifierPersonId }],
+      acceptorPersons: [extraEntryAcceptor(entry)],
       attainmentDate: moment(completionDate).format('YYYY-MM-DD'),
       registrationDate: moment().format('YYYY-MM-DD'),
       state: 'ATTAINED',
@@ -191,7 +199,7 @@ const attainmentsToSisu = async (model, { user, body, acceptors: prefetchedAccep
     where: {
       id: requestedIds
     },
-    include: ['rawEntry'],
+    include: model === 'entries' ? ['rawEntry'] : [{ association: 'rawEntry', include: ['course'] }],
     raw: true,
     nest: true
   })

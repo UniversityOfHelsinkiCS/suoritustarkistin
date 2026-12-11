@@ -25,7 +25,8 @@ const cleanCourses = (courses) =>
     isNewMooc: course.isNewMooc,
     isKopa: course.isKopa,
     minCredits: course.minCredits,
-    maxCredits: course.maxCredits
+    maxCredits: course.maxCredits,
+    acceptorFaculty: course.acceptorFaculty
   }))
 
 const ENTRIES_LOCK = 'completions have been reported on the course'

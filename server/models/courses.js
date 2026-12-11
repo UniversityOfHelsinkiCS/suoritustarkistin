@@ -10,7 +10,8 @@ module.exports = (sequelize, DataTypes) => {
     isNewMooc: DataTypes.BOOLEAN,
     isKopa: DataTypes.BOOLEAN,
     minCredits: DataTypes.STRING,
-    maxCredits: DataTypes.STRING
+    maxCredits: DataTypes.STRING,
+    acceptorFaculty: DataTypes.STRING
   })
 
   Courses.associate = function (models) {

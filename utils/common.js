@@ -20,6 +20,58 @@ export const gradeScales = [
   }
 ]
 
+// A KOPA course can name one of these in Sisu as the acceptor of its erilliskirjaus, in place of
+// the grader. The names go to Sisu as they are, so they are Sisu's own.
+export const FACULTIES = [
+  { code: 'H10', name: { fi: 'Teologinen tiedekunta', sv: 'Teologiska fakulteten', en: 'Faculty of Theology' } },
+  { code: 'H20', name: { fi: 'Oikeustieteellinen tiedekunta', sv: 'Juridiska fakulteten', en: 'Faculty of Law' } },
+  { code: 'H30', name: { fi: 'Lääketieteellinen tiedekunta', sv: 'Medicinska fakulteten', en: 'Faculty of Medicine' } },
+  { code: 'H40', name: { fi: 'Humanistinen tiedekunta', sv: 'Humanistiska fakulteten', en: 'Faculty of Humanities' } },
+  {
+    code: 'H50',
+    name: {
+      fi: 'Matemaattis-luonnontieteellinen tiedekunta',
+      sv: 'Matematisk-naturvetenskapliga fakulteten',
+      en: 'Faculty of Science'
+    }
+  },
+  { code: 'H55', name: { fi: 'Farmasian tiedekunta', sv: 'Farmaceutiska fakulteten', en: 'Faculty of Pharmacy' } },
+  {
+    code: 'H57',
+    name: {
+      fi: 'Bio- ja ympäristötieteellinen tiedekunta',
+      sv: 'Bio- och miljövetenskapliga fakulteten',
+      en: 'Faculty of Biological and Environmental Sciences'
+    }
+  },
+  {
+    code: 'H60',
+    name: { fi: 'Kasvatustieteellinen tiedekunta', sv: 'Pedagogiska fakulteten', en: 'Faculty of Educational Sciences' }
+  },
+  {
+    code: 'H70',
+    name: { fi: 'Valtiotieteellinen tiedekunta', sv: 'Statsvetenskapliga fakulteten', en: 'Faculty of Social Sciences' }
+  },
+  {
+    code: 'H80',
+    name: {
+      fi: 'Maatalous-metsätieteellinen tiedekunta',
+      sv: 'Agrikultur-forstvetenskapliga fakulteten',
+      en: 'Faculty of Agriculture and Forestry'
+    }
+  },
+  {
+    code: 'H90',
+    name: {
+      fi: 'Eläinlääketieteellinen tiedekunta',
+      sv: 'Veterinärmedicinska fakulteten',
+      en: 'Faculty of Veterinary Medicine'
+    }
+  }
+]
+
+export const facultyByCode = (code) => FACULTIES.find((faculty) => faculty.code === code)
+
 export const moocLanguageMap = {
   fi_FI: 'fi',
   en_US: 'en',

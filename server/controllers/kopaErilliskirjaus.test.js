@@ -175,3 +175,48 @@ test('a KOPA course filled from Sisu takes an erilliskirjaus all the way to Sisu
   assert.equal(extraEntry.sendState, 'ACCEPTED')
   assert.ok(extraEntry.sent)
 })
+
+test('a KOPA course with a faculty as its acceptor names the faculty in Sisu instead of the grader', async () => {
+  const created = await asKopa('POST', '/api/courses', {
+    courseCode: CODE,
+    name: 'Erillisopinnot',
+    language: 'fi',
+    credits: '5',
+    gradeScale: 'sis-0-5',
+    acceptorFaculty: 'H50',
+    graders: [],
+    newGraders: [
+      { employeeId: EMPLOYEE.employeeNumber, uid: 'teacher', name: 'Tiina Teacher', email: 'teacher@helsinki.fi' }
+    ]
+  })
+  assert.equal(created.status, 200, JSON.stringify(created.body))
+  const [course] = created.body
+  assert.equal(course.acceptorFaculty, 'H50')
+
+  const reported = await asKopa('POST', '/api/sis_raw_entries', {
+    courseId: course.id,
+    graderId: EMPLOYEE.employeeNumber,
+    date: new Date(),
+    data: [{ studentId: STUDENT.studentNumber, grade: '4', course: '', isExtra: true }]
+  })
+  assert.equal(reported.status, 200, JSON.stringify(reported.body))
+  const extraEntry = await db.extra_entries.findOne()
+
+  const sent = await asKopa('POST', '/api/entries_to_sis', { extraEntryIds: [extraEntry.id] })
+  assert.equal(sent.status, 200, JSON.stringify(sent.body))
+
+  const [send] = importer.requests.filter(({ url }) => url === '/suotar/send/course-unit-attainment')
+  assert.deepEqual(send.body[0].acceptorPersons, [
+    {
+      roleUrn: 'urn:code:attainment-acceptor-type:approved-by',
+      text: {
+        fi: 'Matemaattis-luonnontieteellinen tiedekunta',
+        sv: 'Matematisk-naturvetenskapliga fakulteten',
+        en: 'Faculty of Science'
+      }
+    }
+  ])
+
+  await extraEntry.reload()
+  assert.equal(extraEntry.sendState, 'ACCEPTED')
+})

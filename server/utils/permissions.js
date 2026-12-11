@@ -159,8 +159,20 @@ const canReportAsGrader = async (user, graderEmployeeId, courseIds) => {
   return Boolean(grader && grader.courses.length === new Set(courseIds).size)
 }
 
+// A KOPA course's own faculty can be chosen in place of its grader
+const canReportAsFaculty = async (user, facultyCode, courseIds) => {
+  if (!user.isAdmin && !user.isKopa) return false
+  if (!courseIds.length) return false
+  const courses = await db.courses.findAll({ where: { id: courseIds }, attributes: ['isKopa', 'acceptorFaculty'] })
+  return (
+    courses.length === new Set(courseIds).size &&
+    courses.every(({ isKopa, acceptorFaculty }) => isKopa && acceptorFaculty === facultyCode)
+  )
+}
+
 module.exports = {
   canReportAsGrader,
+  canReportAsFaculty,
   checkGrader,
   checkAdmin,
   checkAdminOrKopa,

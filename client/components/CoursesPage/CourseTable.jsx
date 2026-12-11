@@ -1,8 +1,12 @@
 import CourseActions from '@client/components/CoursesPage/CourseActions'
 import DataTable, { BooleanIcon } from '@client/components/DataTable'
+import { facultyByCode } from '@shared/common'
 import { useSelector } from 'react-redux'
 
-const graderNames = (course) => (course.graders || []).map((grader) => grader.name).join(', ')
+const facultyName = (course) => (course.isKopa && facultyByCode(course.acceptorFaculty)?.name.en) || null
+
+const graderNames = (course) =>
+  [...(course.graders || []).map((grader) => grader.name), facultyName(course)].filter(Boolean).join(', ')
 
 const columns = [
   { key: 'name', header: 'Name', width: '18.75%', sortable: true },

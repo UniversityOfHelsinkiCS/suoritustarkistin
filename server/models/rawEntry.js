@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       newMoocCompletionId: DataTypes.STRING,
       moocfiRequestItemId: DataTypes.STRING,
       registeredToMooc: DataTypes.DATE,
+      acceptorFaculty: DataTypes.STRING,
       graderId: {
         type: DataTypes.INTEGER,
         allowNull: true,

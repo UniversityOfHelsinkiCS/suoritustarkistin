@@ -8,6 +8,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import PriorityHighIcon from '@mui/icons-material/PriorityHigh'
 import { IconButton, Table, TableBody, TableCell, TableHead, TableRow, Tooltip } from '@mui/material'
 import { commify } from '@shared/commify'
+import { facultyByCode } from '@shared/common'
 import {
   isValidStudentId,
   isValidGrade,
@@ -138,10 +139,15 @@ const getLanguageCell = (language, course) => {
   return <TableCell />
 }
 
-const getGraderCell = (graderId, graders) => {
+// A row's own grader, then the report's, then the faculty chosen in place of one
+const getGraderCell = (graderId, acceptorFaculty, graders) => {
   const grader = graders.find((g) => g.employeeId === graderId)
   if (grader) {
     return <TableCell style={validStyle}>{grader.name}</TableCell>
+  }
+  const faculty = !graderId && facultyByCode(acceptorFaculty)
+  if (faculty) {
+    return <TableCell style={validStyle}>{faculty.name.en}</TableCell>
   }
 
   return <TableCell />
@@ -243,7 +249,7 @@ export default ({ allowDelete = true }) => {
 
   if (!newRawEntries.data) return null
 
-  const { defaultGrade, graderId } = newRawEntries
+  const { defaultGrade, graderId, acceptorFaculty } = newRawEntries
   const defaultCourse = courses.find((c) => c.id === newRawEntries.courseId)
   const date = newRawEntries.date ? newRawEntries.date : 'add completion date'
 
@@ -266,7 +272,7 @@ export default ({ allowDelete = true }) => {
         {getGradeCell(row.grade, defaultGrade)}
         {getCreditCell(effectiveCredits(row, newRawEntries, course), course)}
         {getLanguageCell(row.language, course)}
-        {getGraderCell(row.graderId || graderId, graders)}
+        {getGraderCell(row.graderId || graderId, acceptorFaculty, graders)}
         {getDateCell(row.attainmentDate || date)}
         {getErrorCell(newRawEntries, row.studentId, course.courseCode)}
         {allowDelete ? getDeletionCell(index, handleRowDeletion) : null}

@@ -176,29 +176,32 @@ test('a KOPA course filled from Sisu takes an erilliskirjaus all the way to Sisu
   assert.ok(extraEntry.sent)
 })
 
-test('a KOPA course with a faculty as its acceptor names the faculty in Sisu instead of the grader', async () => {
+const createCourse = async (fields) => {
   const created = await asKopa('POST', '/api/courses', {
     courseCode: CODE,
     name: 'Erillisopinnot',
     language: 'fi',
     credits: '5',
     gradeScale: 'sis-0-5',
-    acceptorFaculty: 'H50',
     graders: [],
-    newGraders: [
-      { employeeId: EMPLOYEE.employeeNumber, uid: 'teacher', name: 'Tiina Teacher', email: 'teacher@helsinki.fi' }
-    ]
+    ...fields
   })
   assert.equal(created.status, 200, JSON.stringify(created.body))
-  const [course] = created.body
-  assert.equal(course.acceptorFaculty, 'H50')
+  return created.body[0]
+}
 
-  const reported = await asKopa('POST', '/api/sis_raw_entries', {
+const reportAsFaculty = (course, acceptorFaculty) =>
+  asKopa('POST', '/api/sis_raw_entries', {
     courseId: course.id,
-    graderId: EMPLOYEE.employeeNumber,
+    acceptorFaculty,
     date: new Date(),
     data: [{ studentId: STUDENT.studentNumber, grade: '4', course: '', isExtra: true }]
   })
+
+test('a faculty chosen in place of the grader is the acceptor Sisu gets', async () => {
+  const course = await createCourse({ acceptorFaculty: 'H50' })
+
+  const reported = await reportAsFaculty(course, 'H50')
   assert.equal(reported.status, 200, JSON.stringify(reported.body))
   const extraEntry = await db.extra_entries.findOne()
 
@@ -219,4 +222,13 @@ test('a KOPA course with a faculty as its acceptor names the faculty in Sisu ins
 
   await extraEntry.reload()
   assert.equal(extraEntry.sendState, 'ACCEPTED')
+})
+
+test('a faculty the course does not have cannot be chosen as its grader', async () => {
+  const course = await createCourse({ acceptorFaculty: 'H50' })
+
+  const reported = await reportAsFaculty(course, 'H40')
+
+  assert.equal(reported.status, 403)
+  assert.equal(await db.raw_entries.count(), 0)
 })

@@ -128,8 +128,8 @@ const entriesToRequestData = (entries, acceptors) =>
 const APPROVED_BY = 'urn:code:attainment-acceptor-type:approved-by'
 
 // Sisu takes a name in place of a person as an acceptor
-const extraEntryAcceptor = ({ verifierPersonId, rawEntry: { course } }) => {
-  const faculty = course.isKopa && facultyByCode(course.acceptorFaculty)
+const extraEntryAcceptor = ({ verifierPersonId, rawEntry }) => {
+  const faculty = facultyByCode(rawEntry.acceptorFaculty)
   return faculty ? { roleUrn: APPROVED_BY, text: faculty.name } : { roleUrn: APPROVED_BY, personId: verifierPersonId }
 }
 
@@ -199,7 +199,7 @@ const attainmentsToSisu = async (model, { user, body, acceptors: prefetchedAccep
     where: {
       id: requestedIds
     },
-    include: model === 'entries' ? ['rawEntry'] : [{ association: 'rawEntry', include: ['course'] }],
+    include: ['rawEntry'],
     raw: true,
     nest: true
   })

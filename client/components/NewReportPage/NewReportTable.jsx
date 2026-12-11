@@ -32,6 +32,7 @@ import {
   Tooltip,
   Typography
 } from '@mui/material'
+import { facultyByCode } from '@shared/common'
 import { doesNotMatchCourseCredits } from '@shared/validators'
 import moment from 'moment'
 import { useState, useEffect } from 'react'
@@ -73,10 +74,8 @@ const getGrade = (gradeScaleId, gradeId, language) => {
   return null
 }
 
-const getGraderName = (graderId, graders) => {
-  const { name } = graders.find(({ id }) => id === graderId)
-  return name
-}
+const getGraderName = ({ graderId, acceptorFaculty }, graders) =>
+  facultyByCode(acceptorFaculty)?.name.en ?? graders.find(({ id }) => id === graderId)?.name
 
 const SendButton = ({ onlyMissingEnrollments, pending, send, confirmAnchor, setConfirmAnchor, sendCount }) => {
   if (onlyMissingEnrollments)
@@ -297,7 +296,7 @@ export default ({ rows, batchId }) => {
                   <CompletionDate attainmentDate={rawEntry.attainmentDate} completionDate={entry.completionDate} />
                 </TableCell>
                 <TableCell>{rawEntry.language}</TableCell>
-                <TableCell>{getGraderName(rawEntry.graderId, graders)}</TableCell>
+                <TableCell>{getGraderName(rawEntry, graders)}</TableCell>
                 {doesNotMatchCourseCredits(rawEntry.course, rawEntry.credits) ? (
                   <Tooltip describeChild title={`The course has ${courseCreditsText(rawEntry.course)} op in Suotar`}>
                     <TableCell sx={styles.unmatchedCredits}>

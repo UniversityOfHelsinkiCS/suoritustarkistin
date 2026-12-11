@@ -19,6 +19,10 @@ describe('a report', () => {
     assert.equal(isValid(), true)
   })
 
+  test('is valid with a faculty in place of the grader', () => {
+    assert.equal(isValid({}, { graderId: undefined, acceptorFaculty: 'H50' }), true)
+  })
+
   test('is valid when every row names its own course, credits, language and date', () => {
     const row = { course: 'TKT10002', credits: '5', language: 'en', attainmentDate: new Date(2026, 4, 22, 6) }
 

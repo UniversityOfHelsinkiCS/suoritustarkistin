@@ -1,7 +1,7 @@
 const { canReport } = require('@shared/common')
 const logger = require('@server/utils/logger')
 const db = require('../models/index')
-const { canReportAsGrader } = require('../utils/permissions')
+const { canReportAsGrader, canReportAsFaculty } = require('../utils/permissions')
 const { processManualEntry } = require('../scripts/processManualEntry')
 const { getCourseUnitEnrolments, getEarlierAttainments } = require('../services/importer')
 const { missingEnrolmentReport } = require('../utils/emailFactory')
@@ -20,8 +20,8 @@ const addRawEntries = async (req, res) => {
       return res.status(400).json({ error: 'User is not authorized to report completions.' })
     }
 
-    const { courseId, graderId, date, data } = req.body
-    if (!graderId) {
+    const { courseId, graderId, acceptorFaculty, date, data } = req.body
+    if (!graderId && !acceptorFaculty) {
       logger.error({
         message: 'Unsuccessful upload: missing form fields',
         user: req.user.name,
@@ -49,7 +49,7 @@ const addRawEntries = async (req, res) => {
       ? await db.courses.findAll({ where: { courseCode: courseCodes }, attributes: ['id'] })
       : []
     const courseIds = [...new Set([courseId, ...rowCourses.map(({ id }) => id)].filter(Boolean))]
-    const graderIds = [...new Set([graderId, ...data.map((row) => row.graderId).filter(Boolean)])]
+    const graderIds = [...new Set([graderId, ...data.map((row) => row.graderId)].filter(Boolean))]
     for (const id of graderIds) {
       if (!(await canReportAsGrader(req.user, id, courseIds))) {
         logger.warn({ message: 'Grader not allowed for user', user: req.user.name, graderId: id, courseIds })
@@ -57,12 +57,24 @@ const addRawEntries = async (req, res) => {
         return res.status(403).json({ error: 'You cannot report completions for this grader.' })
       }
     }
+    if (!graderId && acceptorFaculty) {
+      if (!(await canReportAsFaculty(req.user, acceptorFaculty, courseIds))) {
+        logger.warn({ message: 'Faculty not allowed for user', user: req.user.name, acceptorFaculty, courseIds })
+        await transaction.rollback()
+        return res.status(403).json({ error: 'You cannot report completions for this faculty.' })
+      }
+      if (data.some((row) => !row.graderId && !row.isExtra)) {
+        await transaction.rollback()
+        return res.status(400).json({ error: 'A faculty can only accept erilliskirjaus.' })
+      }
+    }
 
-    logger.info({ message: 'Raw sis entries', graderId, date, data: JSON.stringify(data) })
+    logger.info({ message: 'Raw sis entries', graderId, acceptorFaculty, date, data: JSON.stringify(data) })
 
     const result = await processManualEntry(
       {
         graderId,
+        acceptorFaculty,
         reporterId: req.user.id,
         courseId,
         date: date || new Date(),

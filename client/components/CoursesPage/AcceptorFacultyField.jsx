@@ -12,9 +12,9 @@ export default ({ data, setData }) => (
     renderInput={(params) => (
       <TextField
         {...params}
-        label="Acceptor in Sisu"
-        placeholder="The grader"
-        helperText="A faculty named here accepts the course's erilliskirjaus in Sisu instead of the grader"
+        label="Faculty as grader"
+        placeholder="None"
+        helperText="Can be chosen as the grader of an erilliskirjaus; Sisu then names the faculty as its acceptor"
       />
     )}
   />

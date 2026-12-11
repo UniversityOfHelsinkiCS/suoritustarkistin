@@ -61,7 +61,8 @@ const processExtraEntries = async (createdRawEntries) => {
     const course = courses.find((c) => c.id === rawEntry.courseId)
     let completionDate = moment(rawEntry.attainmentDate)
     const grader = graders.find((g) => g.id === rawEntry.graderId)
-    const verifier = employees.find(({ employeeNumber }) => employeeNumber === grader.employeeId)
+    const verifier = grader && employees.find(({ employeeNumber }) => employeeNumber === grader.employeeId)
+    const acceptedByFaculty = !grader && Boolean(rawEntry.acceptorFaculty)
     const student = students.find((p) => p.studentNumber === rawEntry.studentNumber)
 
     if (!student) {
@@ -73,12 +74,14 @@ const processExtraEntries = async (createdRawEntries) => {
       })
       return
     }
-    if (!verifier) {
+    if (!verifier && !acceptedByFaculty) {
       failed.push({
         id: rawEntry.id,
         studentNumber: rawEntry.studentNumber,
         courseCode: course.courseCode,
-        message: `Person with employee number ${rawEntry.grader.employeeId} not found from Sisu`
+        message: grader
+          ? `Person with employee number ${grader.employeeId} not found from Sisu`
+          : 'Completion has no grader to verify it'
       })
       return
     }
@@ -149,7 +152,7 @@ const processExtraEntries = async (createdRawEntries) => {
       id: generateSisuId(),
       personId: student.id,
       studentName: `${student.firstNames.split(' ')[0]} ${student.lastName}`,
-      verifierPersonId: verifier.id,
+      verifierPersonId: verifier ? verifier.id : null,
       rawEntryId: rawEntry.id,
       completionDate: completionDate.format('YYYY-MM-DD'),
       completionLanguage: rawEntry.language

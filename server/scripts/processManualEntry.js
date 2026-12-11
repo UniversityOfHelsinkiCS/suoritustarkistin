@@ -22,16 +22,15 @@ const validateEntry = ({ studentId, grade, credits, language }) => {
   }
 }
 
-const processManualEntry = async ({ graderId, reporterId, courseId, date, data }, transaction) => {
+const processManualEntry = async ({ graderId, acceptorFaculty, reporterId, courseId, date, data }, transaction) => {
   const toRawEntry = async (rawEntry) => {
     validateEntry(rawEntry)
 
-    const grader = await db.users.findOne({
-      where: {
-        employeeId: rawEntry.graderId || graderId
-      }
-    })
-    if (!grader) throw new Error('Grader employee id does not exist.')
+    // A row's own grader, then the report's, then the faculty chosen in place of one
+    const graderEmployeeId = rawEntry.graderId || graderId
+    const grader = graderEmployeeId ? await db.users.findOne({ where: { employeeId: graderEmployeeId } }) : null
+    if (graderEmployeeId && !grader) throw new Error('Grader employee id does not exist.')
+    if (!grader && !acceptorFaculty) throw new Error('Completion has no grader.')
 
     let entryCourse = course
     if (rawEntry.course) {
@@ -54,7 +53,8 @@ const processManualEntry = async ({ graderId, reporterId, courseId, date, data }
       credits,
       language: rawEntry.language ? rawEntry.language : entryCourse.language,
       attainmentDate: rawEntry.attainmentDate ? rawEntry.attainmentDate : date,
-      graderId: grader.id,
+      graderId: grader ? grader.id : null,
+      acceptorFaculty: grader ? null : acceptorFaculty,
       reporterId,
       courseId: entryCourse.id
     }

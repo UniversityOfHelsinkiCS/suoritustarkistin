@@ -127,7 +127,7 @@ const isValidRow = (row, date, courseId) => {
 
 export const areValidNewRawEntries = (rawEntries) => {
   if (!rawEntries) return false
-  if (!rawEntries.graderId) return false
+  if (!rawEntries.graderId && !rawEntries.acceptorFaculty) return false
   if (!rawEntries.data) return false
   let allRowsValid = true
   rawEntries.data.forEach((row) => {

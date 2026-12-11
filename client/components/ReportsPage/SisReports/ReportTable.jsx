@@ -5,7 +5,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined'
 import { Box, Table, TableBody, TableCell, TableHead, TableRow, Tooltip } from '@mui/material'
-import { EOAI_CODES, EOAI_NAMEMAP } from '@shared/common'
+import { EOAI_CODES, EOAI_NAMEMAP, facultyByCode } from '@shared/common'
 import sisuErrorMessages from '@shared/sisuErrorMessages.json'
 import moment from 'moment'
 import { Fragment, useState } from 'react'
@@ -59,7 +59,7 @@ export default ({ rows }) => {
 
   const includeDelete = rows.some((r) => allowDelete(user, r))
   // Batches from the cron jobs and the courses.mooc.fi API have no grader at all
-  const includeGrader = rows.some((r) => r.grader?.id)
+  const includeGrader = rows.some((r) => r.grader?.id || r.acceptorFaculty)
   return (
     <Table size="small" className="report-table" sx={celledBorders}>
       <TableColumns allowDelete={includeDelete} includeGrader={includeGrader} />
@@ -188,6 +188,7 @@ const EntryRows = ({ user, rawEntries, includeGrader }) => {
                 entry={{ ...rawEntry.entry, gradeId: rawEntry.entry.gradeId || rawEntry.grade }}
                 course={getCourseName(rawEntry, course)}
                 grader={rawEntry.grader}
+                acceptorFaculty={rawEntry.acceptorFaculty}
                 includeGrader={includeGrader}
               />
               {allowDelete(user, rawEntry) ? (
@@ -236,7 +237,7 @@ const getSisuStatusCell = (sent, errors, registered) => (
   </>
 )
 
-const EntryCells = ({ entry, course, grader, includeGrader }) => {
+const EntryCells = ({ entry, course, grader, acceptorFaculty, includeGrader }) => {
   const [open, setOpen] = useState(false)
   const {
     personId,
@@ -299,7 +300,9 @@ const EntryCells = ({ entry, course, grader, includeGrader }) => {
       </TableCell>
       <TableCell data-cy="report-completionLanguage">{completionLanguage || null}</TableCell>
       <TableCell data-cy="report-sent">{sent ? moment(sent).format('DD.MM.YYYY') : null}</TableCell>
-      {includeGrader ? <TableCell>{grader?.id ? grader.name : '-'}</TableCell> : null}
+      {includeGrader ? (
+        <TableCell>{grader?.id ? grader.name : facultyByCode(acceptorFaculty)?.name.en || '-'}</TableCell>
+      ) : null}
       <TableCell data-cy={`report-courseUnitRealisationName-${gradeId}`} sx={{ width: '25%' }}>
         <Box style={entry.type === 'EXTRA_ENTRY' ? styles.extraEntry : null}>
           <Box

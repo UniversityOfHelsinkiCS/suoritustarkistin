@@ -6,7 +6,7 @@ import { isValidReportCredits } from '@client/utils/reportCredits'
 import 'react-datepicker/dist/react-datepicker.css'
 
 import { Alert, Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
-import { canBeUsedAsExtra } from '@shared/common'
+import { canBeUsedAsExtra, facultyByCode } from '@shared/common'
 import { areValidNewRawEntries, hasCreditRange } from '@shared/validators'
 import * as _ from 'lodash'
 import { useEffect, useState } from 'react'
@@ -35,6 +35,17 @@ const formatGradersForSelection = (data) => {
   if (graders) return _.sortBy(graders, ['text'])
   return []
 }
+
+// The faculty a KOPA course has, chosen in place of a grader
+const facultyOptions = (user, course) => {
+  const faculty = (user.adminMode || user.isKopa) && course?.isKopa && facultyByCode(course.acceptorFaculty)
+  return faculty ? [{ key: `faculty-${faculty.code}`, text: faculty.name.en, value: faculty.code, faculty: true }] : []
+}
+
+const selectionOf = (option) => ({
+  graderId: option && !option.faculty ? option.value : undefined,
+  acceptorFaculty: option?.faculty ? option.value : undefined
+})
 
 /**
  * KOPA users may choose any grader of the selected KOPA course; otherwise only
@@ -136,10 +147,6 @@ export default ({ extra, parseCSV }) => {
     else setIsValid(false)
   }, [newRawEntries])
 
-  const handleGraderSelection = (e, data) => {
-    dispatch(setNewRawEntriesAction({ ...newRawEntries, graderId: data.value }))
-  }
-
   const handleDateSelection = (date) => {
     setShowingDate(date)
     // Send the date as a mid-day object to avoid one day off -errors
@@ -191,13 +198,20 @@ export default ({ extra, parseCSV }) => {
   }
 
   const selectedCourse = courses.find((course) => course.id === newRawEntries.courseId)
-  const graderOptions = formatGradersForSelection(availableGraders(user, graders, selectedCourse))
+  const graderOptions = [
+    ...formatGradersForSelection(availableGraders(user, graders, selectedCourse)),
+    ...facultyOptions(user, selectedCourse)
+  ]
+  const isSelected = (option) =>
+    option.faculty ? option.value === newRawEntries.acceptorFaculty : option.value === newRawEntries.graderId
 
   useEffect(() => {
     if (!graders.length) return
-    if (graderOptions.some(({ value }) => value === newRawEntries.graderId)) return
-    const graderId = graderOptions.length === 1 ? graderOptions[0].value : undefined
-    if (graderId || newRawEntries.graderId) dispatch(setNewRawEntriesAction({ ...newRawEntries, graderId }))
+    if (graderOptions.some(isSelected)) return
+    const only = graderOptions.length === 1 ? graderOptions[0] : undefined
+    if (only || newRawEntries.graderId || newRawEntries.acceptorFaculty) {
+      dispatch(setNewRawEntriesAction({ ...newRawEntries, ...selectionOf(only) }))
+    }
   }, [newRawEntries.courseId, graders])
 
   return (
@@ -213,9 +227,9 @@ export default ({ extra, parseCSV }) => {
             data-cy="grader-selection"
             options={graderOptions}
             getOptionLabel={(option) => option.text}
-            isOptionEqualToValue={(option, value) => option.value === value.value}
-            value={graderOptions.find((o) => o.value === newRawEntries.graderId) || null}
-            onChange={(e, option) => handleGraderSelection(e, { value: option ? option.value : undefined })}
+            isOptionEqualToValue={(option, value) => option.key === value.key}
+            value={graderOptions.find(isSelected) || null}
+            onChange={(e, option) => dispatch(setNewRawEntriesAction({ ...newRawEntries, ...selectionOf(option) }))}
             renderInput={(params) => <TextField {...params} label="Choose grader" />}
           />
           <Autocomplete

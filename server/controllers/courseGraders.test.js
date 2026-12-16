@@ -45,6 +45,12 @@ const RESPONSIBLES = {
   'hy-hlo-missing': { person: undefined, roles: [`${ROLE}teacher`] }
 }
 
+// New graders are looked up from Sisu by their employee number
+const employeesOfResponsibles = ({ url }) =>
+  Object.values(RESPONSIBLES)
+    .map(({ person: p }) => p)
+    .filter((p) => p && url === `/employees/${p.employeeNumber}`)
+
 const headersFor = ({ employeeId, uid }) => ({ employeenumber: employeeId, uid, givenname: uid, sn: uid })
 
 const course = (courseCode, extra = {}) => ({
@@ -83,6 +89,7 @@ after(async () => {
 beforeEach(async () => {
   await truncateDatabase()
   importer.reset()
+  importer.respondByPath({ '/employees/': employeesOfResponsibles })
   admin = await db.users.create({ name: 'admin', uid: 'admin', employeeId: '7001', isAdmin: true })
   grader = await db.users.create({ name: 'grader', uid: 'grader', employeeId: '7002', isGrader: true })
   kopa = await db.users.create({ name: 'kopa', uid: 'kopa', employeeId: '7003', isKopa: true })
@@ -136,6 +143,39 @@ describe('candidates from the responsible persons of a course', () => {
       ['g', 'd', 'a', 'b', 'c', 'f', 'e']
     )
     assert.deepEqual(candidates[0].roles, ['responsible-teacher', 'teacher'])
+  })
+})
+
+describe('candidates found by a search', () => {
+  test('keep the order importer found them in and are matched against Suotar users', async () => {
+    const found = [RESPONSIBLES['hy-hlo-teacher'].person, RESPONSIBLES['hy-hlo-grader'].person]
+    importer.respondByPath({ '/suotar/persons': found })
+
+    const { status, body } = await request('GET', '/api/persons?search=%20Tiina%20Te%20', {
+      headers: headersFor(kopa)
+    })
+
+    assert.equal(status, 200)
+    assert.equal(importer.requests[0].url, '/suotar/persons?search=Tiina+Te')
+    assert.deepEqual(
+      body.map(({ personId, userId, uid, email }) => [personId, userId, uid, email]),
+      [
+        ['hy-hlo-teacher', null, 'teacher', 'teacher@helsinki.fi'],
+        ['hy-hlo-grader', grader.id, 'grader', 'grader@helsinki.fi']
+      ]
+    )
+  })
+
+  test('need at least three characters', async () => {
+    const { status } = await asAdmin('GET', '/api/persons?search=%20ab%20')
+
+    assert.equal(status, 400)
+    assert.equal(importer.requests.length, 0)
+  })
+
+  test('are refused to a grader without the KOPA role', async () => {
+    const { status } = await request('GET', '/api/persons?search=Tiina', { headers: headersFor(grader) })
+    assert.equal(status, 401)
   })
 })
 
@@ -229,12 +269,10 @@ describe('a new grader saved with a course', () => {
     )
   })
 
+  // The rest of a new grader comes from Sisu, see courseManagement.test.js
   for (const [why, newGraders] of [
     ['no employee number', [{ ...newGrader('hy-hlo-teacher'), employeeId: null }]],
-    ['no uid', [{ ...newGrader('hy-hlo-teacher'), uid: null }]],
-    ['no name', [{ ...newGrader('hy-hlo-teacher'), name: '' }]],
     ['an employee number that is not a string', [{ ...newGrader('hy-hlo-teacher'), employeeId: 9111111 }]],
-    ['a uid that is not a string', [{ ...newGrader('hy-hlo-teacher'), uid: { $ne: null } }]],
     ['not a list', newGrader('hy-hlo-teacher')]
   ]) {
     test(`is refused with ${why}`, async () => {

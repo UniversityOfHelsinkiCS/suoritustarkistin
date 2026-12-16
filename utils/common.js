@@ -143,6 +143,10 @@ export const canBeUsedAsExtra = (course) => Boolean(course.useAsExtra || course.
 // Who may open the reporting views: graders, admins and KOPA users.
 export const canReport = (user) => Boolean(user && (user.isGrader || user.isAdmin || user.isKopa))
 
+// What importer accepts as a search for persons in Sisu
+export const PERSON_SEARCH_MIN_LENGTH = 3
+export const PERSON_SEARCH_MAX_LENGTH = 100
+
 /**
  * Mooc completion dates:
  * 1. Automatically generated completions (eg. Elements and CSB, useManualCompletionDate = false)

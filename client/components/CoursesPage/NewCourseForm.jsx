@@ -22,8 +22,6 @@ import { isValidCourse, isValidCreditAmount, isValidLanguage } from '@shared/val
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 
-export const RESPONSIBLES_ONLY = 'Add graders from the responsible persons fetched from Sisu'
-
 export const validityAdornment = (valid) => ({
   endAdornment: (
     <InputAdornment position="end">
@@ -133,13 +131,12 @@ export default ({ close }) => {
         <GraderPicker
           dataCy="add-course-grader"
           label="Grader"
-          // KOPA users add graders only from the fetched responsible persons
+          // KOPA users find graders from Sisu instead of the list of every grader
           users={isAdmin ? graders : []}
           fetched={fetchedGraders}
           disabled={fetching}
           data={data}
           setData={setData}
-          helperText={isAdmin ? undefined : RESPONSIBLES_ONLY}
         />
         {isAdmin ? (
           <FormControlLabel

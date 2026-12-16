@@ -160,6 +160,26 @@ const getStudentsWithStudyRight = async (studentNumbers) => {
   }
 }
 
+// Employees whose names, username or email contain every word of the search
+async function searchPersons(search, { timeout } = {}) {
+  try {
+    const { data } = await api.get('suotar/persons', { params: { search }, timeout })
+    return data
+  } catch (e) {
+    handleImporterApiErrors(e)
+  }
+}
+
+// The Sisu person with the employee number, or null
+async function getEmployee(employeeId, { timeout } = {}) {
+  try {
+    const { data } = await api.get(`employees/${encodeURIComponent(employeeId)}`, { timeout })
+    return data?.[0] || null
+  } catch (e) {
+    handleImporterApiErrors(e)
+  }
+}
+
 async function getResponsibles(courseCode, { timeout } = {}) {
   try {
     const { data } = await api.get(`suotar/responsibles/${encodeURIComponent(courseCode)}`, { timeout })
@@ -252,6 +272,8 @@ module.exports = {
   getAcceptorPersons,
   resolveUser,
   getResponsibles,
+  searchPersons,
+  getEmployee,
   getStudyRight,
   getMultipleStudyRights,
   getStudentsWithStudyRight,

@@ -2,14 +2,17 @@ const logger = require('@server/utils/logger')
 const { Op } = require('sequelize')
 const _ = require('lodash')
 const { isValidCourse } = require('@shared/validators')
+const { PERSON_SEARCH_MIN_LENGTH, PERSON_SEARCH_MAX_LENGTH } = require('@shared/common')
 const db = require('../models/index')
 const { currentVersion, toCourseFields } = require('../utils/sisuCourse')
-const { getResponsibles, getCourseUnits } = require('../services/importer')
+const { getResponsibles, getCourseUnits, searchPersons } = require('../services/importer')
 const {
   getGraderCandidates,
+  getSearchCandidates,
   areValidNewGraders,
-  resolveNewGraders,
-  responsiblesAmong
+  newGradersFromSisu,
+  areUsersInSisu,
+  resolveNewGraders
 } = require('../utils/graderCandidates')
 
 const cleanCourses = (courses) =>
@@ -59,12 +62,33 @@ const allowedFields = (user, course) =>
 const trimCode = (course) =>
   typeof course.courseCode === 'string' ? { ...course, courseCode: course.courseCode.trim() } : course
 
-const RESPONSIBLES_ONLY = 'KOPA users can add only the responsible persons of the course in Sisu as graders'
+// Someone is waiting on these in the course form
+const LOOKUP_TIMEOUT = 15_000
 
-// KOPA users add graders only from the responsible persons of the course in Sisu. Null if they try otherwise.
-const checkNewGraders = async (user, courseCode, addedIds, newGraders = [], transaction) => {
-  if (user.isAdmin || (!addedIds.length && !newGraders.length)) return newGraders
-  return responsiblesAmong(await getResponsibles(courseCode), _.uniq(addedIds), newGraders, transaction)
+const NOT_IN_SISU = 'Graders must be employees with a username in Sisu'
+
+// New graders as Sisu has them. KOPA users add only employees in Sisu, admins any Suotar user. Null if not.
+const checkGraders = async (user, addedIds, newGraders, transaction) => {
+  const options = { timeout: LOOKUP_TIMEOUT }
+  const fromSisu = await newGradersFromSisu(newGraders, options)
+  if (!fromSisu) return null
+  if (!user.isAdmin && addedIds.length && !(await areUsersInSisu(_.uniq(addedIds), transaction, options))) {
+    return null
+  }
+  return fromSisu
+}
+
+// The grader approves the completions in Sisu
+const logAddedGraders = (user, course, addedIds) => {
+  if (user.isAdmin || !addedIds.length) return
+  logger.info({
+    message: 'KOPA user added graders',
+    courseCode: course.courseCode,
+    addedBy: user.name,
+    graders: course.graders
+      .filter(({ id }) => addedIds.includes(id))
+      .map(({ name, employeeId }) => `${name} (${employeeId})`)
+  })
 }
 
 const getCourses = async (req, res) => {
@@ -129,10 +153,10 @@ const addCourse = async (req, res) => {
       await transaction.rollback()
       return res.status(400).json({ error: 'Malformed course data.' })
     }
-    const checkedNewGraders = await checkNewGraders(req.user, course.courseCode, graders, newGraders, transaction)
+    const checkedNewGraders = await checkGraders(req.user, graders, newGraders, transaction)
     if (!checkedNewGraders) {
       await transaction.rollback()
-      return res.status(403).json({ error: RESPONSIBLES_ONLY })
+      return res.status(400).json({ error: NOT_IN_SISU })
     }
 
     const newCourse = await db.courses.create(course, { transaction })
@@ -170,6 +194,11 @@ const addCourse = async (req, res) => {
     })
 
     await transaction.commit()
+    logAddedGraders(
+      req.user,
+      newCourseWithGraders,
+      newCourseWithGraders.graders.map(({ id }) => id)
+    )
     return res.status(200).json([{ ...cleanCourses([newCourseWithGraders])[0], hasEntries: false }])
   } catch (e) {
     await transaction.rollback()
@@ -206,13 +235,16 @@ const editCourse = async (req, res) => {
     }
 
     const usersCourses = await db.users_courses.findAll({ where: { courseId: existing.id }, transaction })
-    // A new course code needs the responsibles of that course
-    const keptIds = course.courseCode === existing.courseCode ? usersCourses.map((uc) => uc.userId) : []
-    const addedIds = _.difference(graderIds, keptIds)
-    const checkedNewGraders = await checkNewGraders(req.user, course.courseCode, addedIds, newGraders, transaction)
+    const graderIdsBefore = usersCourses.map((uc) => uc.userId)
+    const checkedNewGraders = await checkGraders(
+      req.user,
+      _.difference(graderIds, graderIdsBefore),
+      newGraders,
+      transaction
+    )
     if (!checkedNewGraders) {
       await transaction.rollback()
-      return res.status(403).json({ error: RESPONSIBLES_ONLY })
+      return res.status(400).json({ error: NOT_IN_SISU })
     }
 
     const [, [updatedCourse]] = await db.courses.update(course, {
@@ -275,6 +307,7 @@ const editCourse = async (req, res) => {
         }
       ]
     })
+    logAddedGraders(req.user, updatedCourseWithGraders, _.difference(graders, graderIdsBefore))
     return res.status(200).json(await withEntryLocks([updatedCourseWithGraders]))
   } catch (e) {
     if (!committed) await transaction.rollback()
@@ -299,12 +332,23 @@ const deleteCourse = async (req, res, next) => {
   }
 }
 
-// Someone is waiting on these in the course form
-const LOOKUP_TIMEOUT = 15_000
-
 const getCourseResponsibles = async (req, res, next) => {
   try {
     res.send(await getGraderCandidates(await getResponsibles(req.params.courseCode, { timeout: LOOKUP_TIMEOUT })))
+  } catch (e) {
+    next(e)
+  }
+}
+
+const searchGraderCandidates = async (req, res, next) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
+    if (search.length < PERSON_SEARCH_MIN_LENGTH || search.length > PERSON_SEARCH_MAX_LENGTH) {
+      return res
+        .status(400)
+        .json({ error: `Search with ${PERSON_SEARCH_MIN_LENGTH} to ${PERSON_SEARCH_MAX_LENGTH} characters` })
+    }
+    res.send(await getSearchCandidates(await searchPersons(search, { timeout: LOOKUP_TIMEOUT })))
   } catch (e) {
     next(e)
   }
@@ -328,5 +372,6 @@ module.exports = {
   editCourse,
   deleteCourse,
   getCourseResponsibles,
+  searchGraderCandidates,
   getSisuCourse
 }

@@ -1,9 +1,9 @@
 /**
- * Managing courses: admins manage every course, KOPA users only KOPA courses, adding graders
- * only from the responsible persons of the course in Sisu. Once completions are reported on a
- * course its code is locked and it cannot be deleted, for everyone.
+ * Managing courses: admins manage every course, KOPA users only KOPA courses, adding only
+ * employees in Sisu as graders. Once completions are reported on a course its code is locked
+ * and it cannot be deleted, for everyone.
  */
-const { test, before, after, beforeEach, describe } = require('node:test')
+const { test, before, after, beforeEach, describe, mock } = require('node:test')
 const assert = require('node:assert')
 
 const {
@@ -19,6 +19,7 @@ const {
 } = require('../test/helpers')
 
 const db = require('@server/models')
+const logger = require('@server/utils/logger')
 
 const headersFor = ({ employeeId, uid }) => ({ employeenumber: employeeId, uid, givenname: uid, sn: uid })
 
@@ -76,21 +77,19 @@ const reportOn = (target) =>
     reporterId: grader.id
   })
 
-const asResponsible = ({ employeeId, uid }) => ({
-  [`hy-hlo-${uid}`]: {
-    person: {
-      employeeNumber: employeeId,
-      eduPersonPrincipalName: `${uid}@helsinki.fi`,
-      firstNames: uid,
-      lastName: uid,
-      primaryEmail: `${uid}@helsinki.fi`
-    },
-    roles: ['urn:code:course-unit-realisation-responsibility-info-type:teacher']
-  }
+const asSisuPerson = ({ employeeId, uid }) => ({
+  id: `hy-hlo-${uid}`,
+  employeeNumber: employeeId,
+  eduPersonPrincipalName: uid ? `${uid}@helsinki.fi` : null,
+  firstNames: uid,
+  lastName: uid,
+  primaryEmail: `${uid}@helsinki.fi`
 })
 
-const responsiblesOf = (courseCode, ...people) =>
-  importer.respondByPath({ [`/suotar/responsibles/${courseCode}`]: Object.assign({}, ...people.map(asResponsible)) })
+const employeesInSisu = (...people) =>
+  importer.respondByPath({
+    '/employees/': ({ url }) => people.filter(({ employeeId }) => url === `/employees/${employeeId}`).map(asSisuPerson)
+  })
 
 const graderUids = (body) => body[0].graders.map(({ uid }) => uid).sort()
 
@@ -109,7 +108,7 @@ describe('a KOPA user', () => {
   })
 
   test('creates KOPA courses only, without the erilliskirjaus and mooc.fi switches', async () => {
-    responsiblesOf('TKT90003', grader)
+    employeesInSisu(grader)
     const { status, body } = await as(kopa, 'POST', '/api/courses', {
       ...course('TKT90003', { isKopa: false, useAsExtra: true, isNewMooc: true }),
       graders: [grader.id]
@@ -150,32 +149,41 @@ describe('a KOPA user', () => {
 })
 
 describe('graders a KOPA user adds', () => {
+  const stranger = { employeeId: '7099', uid: 'stranger' }
   const create = (graders, newGraders) =>
     as(kopa, 'POST', '/api/courses', { ...course('TKT90003'), graders, newGraders })
 
-  test('must be responsible persons of the course in Sisu', async () => {
-    responsiblesOf('TKT90003', grader)
+  test('may be any employee in Sisu, also one without Suotar access', async () => {
+    employeesInSisu(outsider, stranger)
 
-    const { status, body } = await create([grader.id, outsider.id])
+    const { status, body } = await create([outsider.id], [stranger])
 
-    assert.equal(status, 403)
-    assert.match(body.error, /responsible persons of the course/)
-    assert.equal(await db.courses.count({ where: { courseCode: 'TKT90003' } }), 0)
+    assert.equal(status, 200)
+    assert.deepEqual(graderUids(body), ['outsider', 'stranger'])
   })
 
-  test('without Suotar access are created only when responsible', async () => {
-    const stranger = { employeeId: '7099', uid: 'stranger', name: 'Stranger', email: 'stranger@helsinki.fi' }
-    responsiblesOf('TKT90003', grader)
+  for (const [why, inSisu, graders, newGraders] of [
+    ['a new grader is not in Sisu', [], [], [stranger]],
+    ['a new grader has no username in Sisu', [{ ...stranger, uid: null }], [], [stranger]],
+    ['a Suotar user is not in Sisu', [], [() => outsider.id], []]
+  ]) {
+    test(`are refused when ${why}`, async () => {
+      employeesInSisu(...inSisu)
 
-    assert.equal((await create([], [stranger])).status, 403)
-    assert.equal(await db.users.count({ where: { uid: 'stranger' } }), 0)
+      const { status, body } = await create(
+        graders.map((id) => id()),
+        newGraders
+      )
 
-    responsiblesOf('TKT90003', stranger)
-    assert.equal((await create([], [stranger])).status, 200)
-  })
+      assert.equal(status, 400)
+      assert.match(body.error, /employees with a username in Sisu/)
+      assert.equal(await db.courses.count({ where: { courseCode: 'TKT90003' } }), 0)
+      assert.equal(await db.users.count({ where: { employeeId: stranger.employeeId } }), 0)
+    })
+  }
 
   test('without Suotar access are taken from their Sisu record, not the request', async () => {
-    responsiblesOf('TKT90003', { employeeId: '7099', uid: 'stranger' })
+    employeesInSisu(stranger)
 
     const { status } = await create([], [{ employeeId: '7099', uid: 'someone', name: 'Someone', email: 'x@y.z' }])
 
@@ -186,16 +194,7 @@ describe('graders a KOPA user adds', () => {
     assert.equal(created.email, 'stranger@helsinki.fi')
   })
 
-  test("cannot pair someone else's employee number with a responsible's username", async () => {
-    responsiblesOf('TKT90003', grader)
-
-    const { status } = await create([], [{ employeeId: outsider.employeeId, uid: 'grader', name: 'grader' }])
-
-    assert.equal(status, 403)
-    assert.equal(await db.courses.count({ where: { courseCode: 'TKT90003' } }), 0)
-  })
-
-  test('may be kept on a course without being responsible', async () => {
+  test('are not looked up again when kept on a course', async () => {
     await outsider.addCourse(kopaCourse)
 
     const { status, body } = await edit(kopa, kopaCourse, { graders: [outsider.id] })
@@ -204,24 +203,21 @@ describe('graders a KOPA user adds', () => {
     assert.deepEqual(graderUids(body), ['outsider'])
   })
 
-  test('next to kept ones must be responsible', async () => {
+  test('are logged with the course and who added them', async () => {
     await outsider.addCourse(kopaCourse)
-    responsiblesOf('TKT90001', grader)
+    employeesInSisu(grader)
+    const info = mock.method(logger, 'info')
+    try {
+      await edit(kopa, kopaCourse, { graders: [outsider.id, grader.id] })
 
-    assert.equal((await edit(kopa, kopaCourse, { graders: [outsider.id, admin.id] })).status, 403)
-    const { status, body } = await edit(kopa, kopaCourse, { graders: [outsider.id, grader.id] })
-    assert.equal(status, 200)
-    assert.deepEqual(graderUids(body), ['grader', 'outsider'])
-  })
-
-  test('must all be responsible for a new course code', async () => {
-    await outsider.addCourse(kopaCourse)
-    responsiblesOf('TKT90005', grader)
-
-    const { status } = await edit(kopa, kopaCourse, { courseCode: 'TKT90005', graders: [outsider.id] })
-
-    assert.equal(status, 403)
-    assert.equal((await db.courses.findByPk(kopaCourse.id)).courseCode, 'TKT90001')
+      const logged = info.mock.calls
+        .map(({ arguments: [entry] }) => entry)
+        .filter(({ message }) => message === 'KOPA user added graders')
+        .map(({ courseCode, addedBy, graders }) => ({ courseCode, addedBy, graders }))
+      assert.deepEqual(logged, [{ courseCode: 'TKT90001', addedBy: 'kopa', graders: ['grader (7003)'] }])
+    } finally {
+      info.mock.restore()
+    }
   })
 
   test('are not limited for an admin, who needs no Sisu lookup', async () => {

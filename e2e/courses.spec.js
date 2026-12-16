@@ -153,7 +153,7 @@ test.describe('as an admin', () => {
   })
 })
 
-test('a KOPA user manages KOPA courses, adding graders only from Sisu', async ({ page, loginAs }) => {
+test('a KOPA user manages KOPA courses, adding graders found in Sisu', async ({ page, loginAs }) => {
   await test.step('a grader has no courses page', async () => {
     await loginAs('grader')
     await page.goto('/')
@@ -188,13 +188,13 @@ test('a KOPA user manages KOPA courses, adding graders only from Sisu', async ({
     await page.keyboard.press('Escape')
   })
 
-  await test.step('adds a course with graders picked from Sisu', async () => {
+  await test.step('adds a course with a responsible person and someone searched from Sisu as graders', async () => {
     await page.getByTestId('add-course-button').click()
     const field = (name) => page.getByTestId(`add-course-${name}`).locator('input')
     await field('code').fill('TKT20044')
 
     await field('grader').click()
-    await expect(page.getByText('No options')).toBeVisible()
+    await expect(page.getByText('Type at least 3 characters to search by name, username or email')).toBeVisible()
     await field('code').click()
 
     await page.getByTestId('fetch-from-sisu').click()
@@ -209,11 +209,15 @@ test('a KOPA user manages KOPA courses, adding graders only from Sisu', async ({
 
     await field('grader').click()
     await grader(page, 'Gunnar Grader').click()
-    await grader(page, 'Tiina Teacher').click()
+    await field('grader').fill('saara sij')
+    await expect(page.getByText('Others in Sisu')).toBeVisible()
+    await expect(grader(page, 'Saara Sijainen')).toContainText('saara · saara@helsinki-cypress-test.com')
+    await grader(page, 'Saara Sijainen').click()
     await page.keyboard.press('Escape')
+    await expect(page.getByTestId('add-course-grader')).toContainText('Saara Sijainen')
     await page.getByTestId('add-course-confirm').click()
     await expect(row(page, 'TKT20044')).toContainText('grader')
-    await expect(row(page, 'TKT20044')).toContainText('Tiina Teacher')
+    await expect(row(page, 'TKT20044')).toContainText('Saara Sijainen')
   })
 
   await test.step('deletes a course without completions', async () => {

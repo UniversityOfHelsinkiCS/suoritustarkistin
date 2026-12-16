@@ -5641,5 +5641,15 @@
       },
       "roles": ["urn:code:course-unit-realisation-responsibility-info-type:teacher"]
     }
-  }
+  },
+  "persons": [
+    {
+      "id": "hy-hlo-e2e-substitute",
+      "employeeNumber": "9555555",
+      "eduPersonPrincipalName": "saara@helsinki.fi",
+      "firstNames": "Saara",
+      "lastName": "Sijainen",
+      "primaryEmail": "saara@helsinki-cypress-test.com"
+    }
+  ]
 }

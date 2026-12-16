@@ -1,7 +1,7 @@
 import AcceptorFacultyField from '@client/components/CoursesPage/AcceptorFacultyField'
 import GraderPicker, { useGraderCandidates } from '@client/components/CoursesPage/GraderPicker'
 import Help from '@client/components/CoursesPage/Help'
-import { RESPONSIBLES_ONLY, validityAdornment } from '@client/components/CoursesPage/NewCourseForm'
+import { validityAdornment } from '@client/components/CoursesPage/NewCourseForm'
 import { editCourseAction } from '@client/utils/redux/coursesReducer'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import { Autocomplete, Box, Button, Checkbox, FormControlLabel, Stack, TextField } from '@mui/material'
@@ -82,12 +82,11 @@ export default ({ course, close }) => {
           dataCy="edit-course-grader"
           label="Graders"
           required
-          // KOPA users add graders only from the fetched responsible persons
+          // KOPA users find graders from Sisu instead of the list of every grader
           users={isAdmin ? [...allGraders, ...course.graders] : course.graders}
           fetched={fetchedGraders}
           data={data}
           setData={setData}
-          helperText={isAdmin ? undefined : RESPONSIBLES_ONLY}
         />
         <Box>
           <Button

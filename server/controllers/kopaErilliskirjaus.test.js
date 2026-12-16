@@ -210,14 +210,7 @@ test('a faculty chosen in place of the grader is the acceptor Sisu gets', async 
 
   const [send] = importer.requests.filter(({ url }) => url === '/suotar/send/course-unit-attainment')
   assert.deepEqual(send.body[0].acceptorPersons, [
-    {
-      roleUrn: 'urn:code:attainment-acceptor-type:approved-by',
-      text: {
-        fi: 'Matemaattis-luonnontieteellinen tiedekunta',
-        sv: 'Matematisk-naturvetenskapliga fakulteten',
-        en: 'Faculty of Science'
-      }
-    }
+    { roleUrn: 'urn:code:attainment-acceptor-type:approved-by', personId: 'hy-hlo-org-1000000911' }
   ])
 
   await extraEntry.reload()

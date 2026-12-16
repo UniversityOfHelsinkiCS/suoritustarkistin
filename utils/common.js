@@ -21,23 +21,45 @@ export const gradeScales = [
 ]
 
 // A KOPA course can name one of these in Sisu as the acceptor of its erilliskirjaus, in place of
-// the grader. The names go to Sisu as they are, so they are Sisu's own.
+// the grader. Sisu takes only a person as the acceptor, so each faculty has a pseudo-person there.
 export const FACULTIES = [
-  { code: 'H10', name: { fi: 'Teologinen tiedekunta', sv: 'Teologiska fakulteten', en: 'Faculty of Theology' } },
-  { code: 'H20', name: { fi: 'Oikeustieteellinen tiedekunta', sv: 'Juridiska fakulteten', en: 'Faculty of Law' } },
-  { code: 'H30', name: { fi: 'Lääketieteellinen tiedekunta', sv: 'Medicinska fakulteten', en: 'Faculty of Medicine' } },
-  { code: 'H40', name: { fi: 'Humanistinen tiedekunta', sv: 'Humanistiska fakulteten', en: 'Faculty of Humanities' } },
+  {
+    code: 'H10',
+    personId: 'hy-hlo-org-1000000580',
+    name: { fi: 'Teologinen tiedekunta', sv: 'Teologiska fakulteten', en: 'Faculty of Theology' }
+  },
+  {
+    code: 'H20',
+    personId: 'hy-hlo-org-1000000821',
+    name: { fi: 'Oikeustieteellinen tiedekunta', sv: 'Juridiska fakulteten', en: 'Faculty of Law' }
+  },
+  {
+    code: 'H30',
+    personId: 'hy-hlo-org-1000000836',
+    name: { fi: 'Lääketieteellinen tiedekunta', sv: 'Medicinska fakulteten', en: 'Faculty of Medicine' }
+  },
+  {
+    code: 'H40',
+    personId: 'hy-hlo-org-1000000842',
+    name: { fi: 'Humanistinen tiedekunta', sv: 'Humanistiska fakulteten', en: 'Faculty of Humanities' }
+  },
   {
     code: 'H50',
+    personId: 'hy-hlo-org-1000000911',
     name: {
       fi: 'Matemaattis-luonnontieteellinen tiedekunta',
       sv: 'Matematisk-naturvetenskapliga fakulteten',
       en: 'Faculty of Science'
     }
   },
-  { code: 'H55', name: { fi: 'Farmasian tiedekunta', sv: 'Farmaceutiska fakulteten', en: 'Faculty of Pharmacy' } },
+  {
+    code: 'H55',
+    personId: 'hy-hlo-org-41547372',
+    name: { fi: 'Farmasian tiedekunta', sv: 'Farmaceutiska fakulteten', en: 'Faculty of Pharmacy' }
+  },
   {
     code: 'H57',
+    personId: 'hy-hlo-org-46074265',
     name: {
       fi: 'Bio- ja ympäristötieteellinen tiedekunta',
       sv: 'Bio- och miljövetenskapliga fakulteten',
@@ -46,14 +68,17 @@ export const FACULTIES = [
   },
   {
     code: 'H60',
+    personId: 'hy-hlo-org-1000000939',
     name: { fi: 'Kasvatustieteellinen tiedekunta', sv: 'Pedagogiska fakulteten', en: 'Faculty of Educational Sciences' }
   },
   {
     code: 'H70',
+    personId: 'hy-hlo-org-1000000940',
     name: { fi: 'Valtiotieteellinen tiedekunta', sv: 'Statsvetenskapliga fakulteten', en: 'Faculty of Social Sciences' }
   },
   {
     code: 'H80',
+    personId: 'hy-hlo-org-1000000941',
     name: {
       fi: 'Maatalous-metsätieteellinen tiedekunta',
       sv: 'Agrikultur-forstvetenskapliga fakulteten',
@@ -62,6 +87,7 @@ export const FACULTIES = [
   },
   {
     code: 'H90',
+    personId: 'hy-hlo-org-1001813360',
     name: {
       fi: 'Eläinlääketieteellinen tiedekunta',
       sv: 'Veterinärmedicinska fakulteten',

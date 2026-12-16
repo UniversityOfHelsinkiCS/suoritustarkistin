@@ -127,10 +127,9 @@ const entriesToRequestData = (entries, acceptors) =>
 
 const APPROVED_BY = 'urn:code:attainment-acceptor-type:approved-by'
 
-// Sisu takes a name in place of a person as an acceptor
 const extraEntryAcceptor = ({ verifierPersonId, rawEntry }) => {
   const faculty = facultyByCode(rawEntry.acceptorFaculty)
-  return faculty ? { roleUrn: APPROVED_BY, text: faculty.name } : { roleUrn: APPROVED_BY, personId: verifierPersonId }
+  return { roleUrn: APPROVED_BY, personId: faculty ? faculty.personId : verifierPersonId }
 }
 
 const extraEntriesToRequestData = (extraEntries) =>

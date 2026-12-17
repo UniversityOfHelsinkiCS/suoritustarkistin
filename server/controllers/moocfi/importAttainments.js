@@ -10,7 +10,7 @@ const attainmentsToSisu = require('@server/utils/sendToSisu')
 const { processMoocfiImport, parseAttainmentDate } = require('@server/scripts/processMoocfiImport')
 const { batchHandler, IMPORT_BATCH_SIZE } = require('@server/utils/batchApi')
 const { CODES, okItem, errorItem } = require('@server/utils/moocfiResults')
-const { ASSESSMENT_ITEM_ATTAINMENT_TYPE } = require('@server/utils/sisuAttainmentRules')
+const { ASSESSMENT_ITEM_ATTAINMENT_TYPE, asSisuDay } = require('@server/utils/sisuAttainmentRules')
 const sisuErrorMessages = require('@shared/sisuErrorMessages.json')
 
 // No person is sending these; the name only exists so the send is identifiable in the logs.
@@ -80,24 +80,65 @@ const outcomeFor = (requestItemId, entryId, row, log) => {
   return errorItem(requestItemId, CODES.sisuTimeout, { result })
 }
 
+// The acceptors come with the entries rather than being looked up here, so that the send has
+// nothing left to fail at but the send itself.
+const sendToSisu = async (sending, acceptors, log) => {
+  const entryIds = sending.map(({ entry }) => entry.id)
+  const [status, body] = await attainmentsToSisu('entries', {
+    user: SENDER,
+    body: { entryIds },
+    acceptors,
+    timeout: SEND_TIMEOUT_MS
+  })
+  log.info('Sent a courses.mooc.fi import to Sisu', { amount: entryIds.length, status, body })
+}
+
+const readRows = async (sending) => {
+  const ids = sending.map(({ entry }) => entry.id)
+  const rows = await db.entries.findAll({ where: { id: ids }, attributes: ['id', 'sendState', 'errors'] })
+  return new Map(rows.map((row) => [row.id, row]))
+}
+
+const ENROLMENT_RIGHT_NOT_VALID_YET =
+  '{fi.helsinki.otm.ori.validation.ValidAttainmentEnrolmentRight.enrolmentRightNotValidOnAttainmentDate}'
+
+// Sisu refuses an attainment dated before its enrolment right is valid. The right is taken to start
+// on the day of the enrolment made through it, so such an attainment is sent once more on that
+// day; any other refusal, and every student without an enrolment right, keeps the completion's
+// own date.
+const refusedBeforeEnrolment = (row, { entry, enrolledAt }) =>
+  row?.sendState === 'REJECTED' &&
+  Object.values(row.errors || {}).some((violation) => violation?.messageTemplate === ENROLMENT_RIGHT_NOT_VALID_YET) &&
+  Boolean(enrolledAt) &&
+  asSisuDay(enrolledAt).isAfter(entry.completionDate)
+
+const moveToEnrolmentDay = async (sending, log) => {
+  for (const { entry, enrolledAt } of sending) {
+    await db.entries.update(
+      { completionDate: asSisuDay(enrolledAt).toDate(), sendState: 'NOT_SENT', sent: null, errors: null },
+      { where: { id: entry.id } }
+    )
+  }
+  log.info('Moved attainments refused before the enrolment right to the day of the enrolment', {
+    entryIds: sending.map(({ entry }) => entry.id)
+  })
+}
+
 const importAttainments = batchHandler(
   async (items, log) => {
     const { results, send } = await processMoocfiImport(items, log)
 
     if (send.entries.length) {
-      const entryIds = send.entries.map(({ entry }) => entry.id)
-      // The acceptors come with the entries rather than being looked up here, so that the send
-      // has nothing left to fail at but the send itself.
-      const [status, body] = await attainmentsToSisu('entries', {
-        user: SENDER,
-        body: { entryIds },
-        acceptors: send.acceptors,
-        timeout: SEND_TIMEOUT_MS
-      })
-      log.info('Sent a courses.mooc.fi import to Sisu', { amount: entryIds.length, status, body })
+      await sendToSisu(send.entries, send.acceptors, log)
+      let rowById = await readRows(send.entries)
 
-      const rows = await db.entries.findAll({ where: { id: entryIds }, attributes: ['id', 'sendState', 'errors'] })
-      const rowById = new Map(rows.map((row) => [row.id, row]))
+      const redate = send.entries.filter((sending) => refusedBeforeEnrolment(rowById.get(sending.entry.id), sending))
+      if (redate.length) {
+        await moveToEnrolmentDay(redate, log)
+        await sendToSisu(redate, send.acceptors, log)
+        rowById = await readRows(send.entries)
+      }
+
       for (const { requestItemId, entry } of send.entries) {
         results.push(outcomeFor(requestItemId, entry.id, rowById.get(entry.id), log))
       }

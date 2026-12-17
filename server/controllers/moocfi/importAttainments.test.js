@@ -342,6 +342,70 @@ describe('an attainment Sisu refuses', () => {
   })
 })
 
+// Copied from a production refusal of an attainment completed before the student enrolled
+// through an enrolment right.
+const BEFORE_ENROLMENT_RIGHT_TEMPLATE =
+  '{fi.helsinki.otm.ori.validation.ValidAttainmentEnrolmentRight.enrolmentRightNotValidOnAttainmentDate}'
+const BEFORE_ENROLMENT_RIGHT = {
+  message: BEFORE_ENROLMENT_RIGHT_TEMPLATE,
+  messageTemplate: BEFORE_ENROLMENT_RIGHT_TEMPLATE,
+  path: 'importActiveAttainments.attainments[0].enrolmentRightId',
+  attributes: { groups: [], message: '{fi.helsinki.otm.ori.validation.ValidAttainmentEnrolmentRight}', payload: [] },
+  entity: 'AssessmentItemAttainment',
+  propertyPath: 'enrolmentRightId'
+}
+
+describe('an attainment completed before the enrolment right', () => {
+  // The completion is dated 2026-05-22; the student enrolled on 2026-06-10, Finnish time
+  const enrolledAfterCompleting = () => {
+    const responses = fixtures()
+    responses['/suotar/enrolments'][0].enrolments[0].enrolmentDateTime = '2026-06-10T06:30:00.000Z'
+    return responses
+  }
+
+  const refuseEverySend = (violations) => (url) => {
+    if (url !== SEND_PATH) return false
+    const { id } = importer.requests.at(-1).body[0]
+    return [400, { failingIds: [id], violations: { [id]: violations } }]
+  }
+
+  test('is sent again on the day of the enrolment, and answered sent', async () => {
+    await seedCourse()
+    importer.respondByPath(enrolledAfterCompleting(), refuseAttainment(0, [BEFORE_ENROLMENT_RIGHT]))
+
+    const { body } = await importItems([item()])
+
+    assert.equal(body[0].code, 'sent')
+    assert.deepEqual(
+      sends().map(({ body: [attainment] }) => attainment.completionDate),
+      ['2026-05-22T00:00:00.000Z', '2026-06-10T00:00:00.000Z']
+    )
+    const [entry] = await db.entries.findAll()
+    assert.equal(entry.sendState, 'ACCEPTED')
+    assert.equal(entry.completionDate.toISOString(), '2026-06-10T00:00:00.000Z')
+  })
+
+  test('is answered sisuValidationFailed when the day of the enrolment is refused too', async () => {
+    await seedCourse()
+    importer.respondByPath(enrolledAfterCompleting(), refuseEverySend([BEFORE_ENROLMENT_RIGHT]))
+
+    const { body } = await importItems([item()])
+
+    assert.equal(body[0].code, 'sisuValidationFailed')
+    assert.equal(sends().length, 2, 'moved once, not again and again')
+  })
+
+  test('keeps its date when Sisu refuses it for something else', async () => {
+    await seedCourse()
+    importer.respondByPath(enrolledAfterCompleting(), refuseEverySend([VIOLATION]))
+
+    const { body } = await importItems([item()])
+
+    assert.equal(body[0].code, 'sisuValidationFailed')
+    assert.equal(sends().length, 1)
+  })
+})
+
 describe('when Sisu does not answer', () => {
   test('answers sisuTimeout carrying the id, so the caller can verify it', async () => {
     await seedCourse()

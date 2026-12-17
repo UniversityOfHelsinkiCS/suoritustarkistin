@@ -312,7 +312,8 @@ const resolveItem = async (item, context) => {
         completionDate: asSisuDay(validAttainmentDate).toDate(),
         completionLanguage: attainmentLanguage
       }
-    }
+    },
+    enrolledAt: enrolment.enrolmentDateTime
   }
 }
 
@@ -339,10 +340,10 @@ const writeAll = async (resolved) => {
   const transaction = await db.sequelize.transaction()
   try {
     const written = []
-    for (const { requestItemId, rows } of resolved) {
+    for (const { requestItemId, rows, enrolledAt } of resolved) {
       const rawEntry = await db.raw_entries.create({ ...rows.rawEntry, batchId }, { transaction })
       const entry = await db.entries.create({ ...rows.entry, rawEntryId: rawEntry.id }, { transaction })
-      written.push({ requestItemId, entry })
+      written.push({ requestItemId, entry, enrolledAt })
     }
     await transaction.commit()
     return { batchId, written }
@@ -395,12 +396,12 @@ const processMoocfiImport = async (items, log = moocfiLogger('/attainments/impor
       continue
     }
 
-    const { result, rows } = await resolveItem(item, context)
+    const { result, rows, enrolledAt } = await resolveItem(item, context)
     if (result) {
       results.push(result)
     } else {
       attainmentsWrittenInThisBatch.set(completion, rows.entry.id)
-      resolved.push({ requestItemId: item.requestItemId, rows })
+      resolved.push({ requestItemId: item.requestItemId, rows, enrolledAt })
     }
   }
 

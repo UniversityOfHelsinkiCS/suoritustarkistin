@@ -491,13 +491,13 @@ describe('the request itself', () => {
   })
 
   test('refuses a batch over the lower ceiling this endpoint asks for', async () => {
-    const items = Array.from({ length: 101 }, (_, i) => item({ requestItemId: `a${i}` }))
+    const items = Array.from({ length: 21 }, (_, i) => item({ requestItemId: `a${i}` }))
 
     const { status, body } = await importItems(items)
 
     assert.equal(status, 400)
     assert.equal(body.error.code, 'malformedRequest')
-    assert.match(body.error.message, /at most 100/)
+    assert.match(body.error.message, /at most 20/)
   })
 })
 

@@ -14,7 +14,9 @@ const { sendSentryError } = require('./sentry')
 
 // Bounds the sequential importer round trips one request can trigger.
 const MAX_BATCH_SIZE = 1000
-const IMPORT_BATCH_SIZE = 100
+// Sisu takes about a third of a second per attainment, and a refusal sends the rest again: a
+// larger batch outlasts the send's timeout.
+const IMPORT_BATCH_SIZE = 20
 const LIST_BY_COURSE_BATCH_SIZE = 50
 
 const requestError = (res, status, code, message) => res.status(status).json({ error: { code, message } })

@@ -501,7 +501,7 @@ Success codes: `sent`, `duplicateAttainment`, `notImprovedAttainment`.
 
 Error codes: `personNotFound`, `enrolmentNotFound`, `invalidGradeForGradeScale`, `gradeScaleMismatch`, `courseNotAllowed`, `invalidCredits`, `studyRightNotValid`, `duplicateRequestItem`, `sisuValidationFailed`, and `sisuTimeout`.
 
-A batch holds at most 100 items.
+A batch holds at most 20 items.
 
 If a batch carries multiple items with identical `studentNumber`, `courseCode`, `gradeScaleId`, `gradeId`, `credits` and `attainmentDate`, only the first one is submitted and later records are answered with the `duplicateRequestItem` error. Treat it as a fault to fix on your side, not as something to retry.
 

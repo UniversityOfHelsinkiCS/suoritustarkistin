@@ -25,15 +25,15 @@ const creditRangeFor = (enrolment, courseCode) => {
   return throughAnotherCourseUnit ? enrolment.assessmentItem?.credits : enrolment.courseUnit?.credits
 }
 
-const findAttendingRegistration = (termRegistrations, date) => {
+const registrationsInTerm = (termRegistrations, date) => {
   const { attainmentStartYear, attainmentTermIndex } = resolveTerm(date)
-  return (termRegistrations?.termRegistrations || []).find(
-    (r) =>
-      r?.termRegistrationType === 'ATTENDING' &&
-      r.studyTerm?.studyYearStartYear === attainmentStartYear &&
-      r.studyTerm.termIndex === attainmentTermIndex
+  return (termRegistrations?.termRegistrations || []).filter(
+    (r) => r?.studyTerm?.studyYearStartYear === attainmentStartYear && r.studyTerm.termIndex === attainmentTermIndex
   )
 }
+
+const findAttendingRegistration = (termRegistrations, date) =>
+  registrationsInTerm(termRegistrations, date).find((r) => r.termRegistrationType === 'ATTENDING')
 
 // A bare day like valid.startDate; UTC midnight is what Sisu reads back as that day
 const asSisuDay = (date) => moment.utc(moment(date).format('YYYY-MM-DD'))
@@ -89,6 +89,24 @@ const getLapseEndDate = ({ lapses, valid, term_registrations }, { enrolmentDateT
   return lapseEnd.endDay
 }
 
+/**
+ * Sisu refuses an attainment in a term the student registered for as anything but attending.
+ * Returns the day of the enrolment when it is later and in a term registered as attending,
+ * otherwise null. A term without registrations is left alone: open university study rights
+ * have none.
+ */
+const getAttendingEnrolmentDay = ({ term_registrations, valid }, { enrolmentDateTime }, attainmentDate) => {
+  const registrations = registrationsInTerm(term_registrations, attainmentDate)
+  if (!registrations.length || findAttendingRegistration(term_registrations, attainmentDate)) return null
+  if (!enrolmentDateTime) return null
+
+  const enrolmentDay = asSisuDay(enrolmentDateTime)
+  if (!enrolmentDay.isAfter(attainmentDate) || !isBeforeEnd(enrolmentDay, valid)) return null
+  if (!findAttendingRegistration(term_registrations, enrolmentDay)) return null
+
+  return enrolmentDay
+}
+
 const getDateWithinStudyright = async (studyRights, personId, filteredEnrolment, attainmentDate) => {
   if (!studyRights || !personId || !attainmentDate) return null
   const enrolmentStudyRight = studyRights.find(
@@ -130,6 +148,15 @@ const getDateWithinStudyright = async (studyRights, personId, filteredEnrolment,
         studyRightId: enrolmentStudyRight.id
       })
       newAttainmentDate = lapseEndDate
+    }
+
+    const enrolmentDay = getAttendingEnrolmentDay(enrolmentStudyRight, filteredEnrolment, newAttainmentDate)
+    if (enrolmentDay) {
+      logger.info({
+        message: `Attainment date ${newAttainmentDate} is in a term not registered as attending, moved to the enrolment on ${enrolmentDay}`,
+        studyRightId: enrolmentStudyRight.id
+      })
+      newAttainmentDate = enrolmentDay
     }
 
     const registrationDate = getLateTermRegistrationDate(enrolmentStudyRight, newAttainmentDate)

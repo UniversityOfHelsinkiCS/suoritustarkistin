@@ -83,6 +83,63 @@ describe('dating an attainment against the term registration of the enrolment st
   })
 })
 
+const registration = (studyYearStartYear, termIndex, termRegistrationType, registrationDate) => ({
+  studyTerm: { studyYearStartYear, termIndex },
+  termRegistrationType,
+  registrationDate,
+  statutoryAbsence: false
+})
+
+// Registered as not attending in spring 2026, attending in autumn 2026
+const notAttendingSpring = [
+  registration(2025, 0, 'ATTENDING', '2025-07-09'),
+  registration(2025, 1, 'NONATTENDING', '2025-07-09'),
+  registration(2026, 0, 'ATTENDING', '2026-04-28'),
+  registration(2026, 1, 'ATTENDING', '2026-04-28'),
+  registration(2027, 0, 'MISSING')
+]
+
+const enrolledDateFor = async (termRegistrations, attainmentDate, enrolmentDateTime) =>
+  (
+    await getDateWithinStudyright(
+      [studyRight(termRegistrations)],
+      PERSON_ID,
+      { studyRightId: STUDY_RIGHT_ID, enrolmentDateTime },
+      moment(attainmentDate)
+    )
+  ).toISOString()
+
+// The case Sisu refused with validAttainmentStudyRightAndTermRegistrations, from production
+describe('dating an attainment in a term not registered as attending', () => {
+  test('moves the date to the day of a later enrolment in an attending term', async () => {
+    assert.equal(
+      await enrolledDateFor(notAttendingSpring, '2026-06-04T14:14:23.000Z', '2026-12-15T14:09:24.374Z'),
+      '2026-12-15T00:00:00.000Z'
+    )
+  })
+
+  test('keeps the date when its own term is registered as attending', async () => {
+    assert.equal(
+      await enrolledDateFor(notAttendingSpring, '2025-10-04T14:14:23.000Z', '2026-12-15T14:09:24.374Z'),
+      '2025-10-04T14:14:23.000Z'
+    )
+  })
+
+  test('keeps the date when the enrolment is not in an attending term either', async () => {
+    assert.equal(
+      await enrolledDateFor(notAttendingSpring, '2026-03-04T14:14:23.000Z', '2026-05-15T14:09:24.374Z'),
+      '2026-03-04T14:14:23.000Z'
+    )
+  })
+
+  test('keeps the date on a study right without term registrations, as open university ones are', async () => {
+    assert.equal(
+      await enrolledDateFor([], '2026-06-04T14:14:23.000Z', '2026-12-15T14:09:24.374Z'),
+      '2026-06-04T14:14:23.000Z'
+    )
+  })
+})
+
 const lapseDateFor = async (
   attainmentDate,
   lapses,

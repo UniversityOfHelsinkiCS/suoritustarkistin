@@ -495,7 +495,7 @@ Creates completions as attainments in Sisu.
 
 `attainmentDate` is an ISO 8601 timestamp with an offset, e.g. `2026-05-22T14:03:00+03:00` or `2026-05-22T11:03:00Z`, and is registered on the day it falls on in Finnish time. A bare date (`2026-05-22`) is still accepted for backwards compatibility only.
 
-Sisu rejects an attainment dated outside the student's study right, so Suotar moves the date into range where necessary. Sisu also rejects an attainment dated before the enrolment right the student enrolled through; Suotar then sends it once more, dated on the day of the enrolment. The response does not currently report the date actually registered.
+Sisu rejects an attainment dated outside the student's study right, so Suotar moves the date into range where necessary. Sisu also rejects an attainment dated before the enrolment right the student enrolled through; Suotar then sends it once more, dated on the day of the enrolment. An attainment dated in a term the student registered for as not attending is likewise dated on the day of the enrolment, when that falls in a term registered as attending. The response does not currently report the date actually registered.
 
 Success codes: `sent`, `duplicateAttainment`, `notImprovedAttainment`.
 

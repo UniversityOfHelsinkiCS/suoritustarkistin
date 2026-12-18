@@ -235,16 +235,25 @@ const resolveItem = async (item, context) => {
   // only; in a mixed-course batch it would otherwise consult whichever row came back first.
   const courseAttainments = earlierAttainments.filter((a) => a.courseCode === courseCode)
 
-  if (
-    identicalCompletionFound(
-      earlierAttainments,
-      studentNumber,
-      courseCode,
-      grade.abbreviation,
-      attainmentDate,
-      creditsAsString
+  let validAttainmentDate
+  try {
+    validAttainmentDate = await getDateWithinStudyright(
+      context.studyRights,
+      person.id,
+      { ...enrolment, credits },
+      attainmentDate
     )
-  ) {
+  } catch (error) {
+    throw serviceUnavailable('Resolving a study right for a courses.mooc.fi import failed', error, { studentNumber })
+  }
+
+  // Sisu holds the moved date, so a resubmission is caught only by comparing against it too
+  const heldInSisu = [attainmentDate, validAttainmentDate]
+    .filter(Boolean)
+    .some((date) =>
+      identicalCompletionFound(earlierAttainments, studentNumber, courseCode, grade.abbreviation, date, creditsAsString)
+    )
+  if (heldInSisu) {
     // TODO: return the specific attainment that identicalCompletionFound matched?
     return answer(requestItemId, CODES.duplicateAttainment, { attainment: previousAttainment })
   }
@@ -267,17 +276,6 @@ const resolveItem = async (item, context) => {
     return answer(requestItemId, CODES.notImprovedAttainment, { previousAttainment })
   }
 
-  let validAttainmentDate
-  try {
-    validAttainmentDate = await getDateWithinStudyright(
-      context.studyRights,
-      person.id,
-      { ...enrolment, credits },
-      attainmentDate
-    )
-  } catch (error) {
-    throw serviceUnavailable('Resolving a study right for a courses.mooc.fi import failed', error, { studentNumber })
-  }
   if (!validAttainmentDate) {
     return reject(requestItemId, CODES.studyRightNotValid)
   }

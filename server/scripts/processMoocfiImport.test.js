@@ -480,6 +480,28 @@ describe('attainments Sisu already holds', () => {
     assert.equal((await db.entries.findAll()).length, 0, 'a duplicate must not create a second entry')
   })
 
+  test('duplicateAttainment when Sisu holds it on the date Suotar moved it to', async () => {
+    await seedCourse()
+    importer.respondByPath(
+      fixtures({
+        attainments: [earlier({ attainmentDate: '2026-04-30', registrationDate: '2026-04-30' })],
+        rights: [
+          {
+            id: `sr-${NAMED_ENROLMENT}`,
+            personId: PERSON_ID,
+            valid: { startDate: '2020-08-01', endDate: '2026-05-01' },
+            grantDate: '2020-08-01'
+          }
+        ]
+      })
+    )
+
+    const { results } = await run([item({ attainmentDate: '2026-05-22' })])
+
+    assert.equal(results[0].code, 'duplicateAttainment')
+    assert.equal((await db.entries.findAll()).length, 0, 'a resend must not register the completion again')
+  })
+
   test('notImprovedAttainment when a better attainment already exists', async () => {
     await seedCourse()
     importer.respondByPath(

@@ -33,7 +33,7 @@ services:
       dockerfile: Dockerfile
     container_name: suotar_dev_importer
   db:
-    image: postgres:13.1
+    image: postgres:19.0
     container_name: suotar_db
     command: ['postgres', '-c', 'log_statement=all']
     environment:
